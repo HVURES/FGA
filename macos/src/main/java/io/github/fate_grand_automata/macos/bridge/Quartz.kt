@@ -38,7 +38,9 @@ open class CGPoint : Structure() {
     @JvmField var x: Double = 0.0
     @JvmField var y: Double = 0.0
 
-    @Structure.FieldOrder("x", "y")
+    // No @FieldOrder here: JNA collects it from the whole hierarchy, and a
+    // second copy on the subclass doubles the field-order names. The parent's
+    // annotation (and the declaration order) already fix the layout.
     class ByValue : CGPoint(), Structure.ByValue
 }
 
@@ -47,7 +49,6 @@ open class CGSize : Structure() {
     @JvmField var width: Double = 0.0
     @JvmField var height: Double = 0.0
 
-    @Structure.FieldOrder("width", "height")
     class ByValue : CGSize(), Structure.ByValue
 }
 
@@ -56,7 +57,6 @@ open class CGRect : Structure() {
     @JvmField var origin: CGPoint = CGPoint()
     @JvmField var size: CGSize = CGSize()
 
-    @Structure.FieldOrder("origin", "size")
     class ByValue : CGRect(), Structure.ByValue
 }
 
@@ -65,7 +65,6 @@ open class CFRange : Structure() {
     @JvmField var location: Long = 0
     @JvmField var length: Long = 0
 
-    @Structure.FieldOrder("location", "length")
     class ByValue : CFRange(), Structure.ByValue
 }
 
