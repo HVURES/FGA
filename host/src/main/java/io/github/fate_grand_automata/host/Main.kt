@@ -5,11 +5,16 @@ import io.github.fate_grand_automata.macos.bridge.MirrorSessionError
 import io.github.fate_grand_automata.macos.bridge.MirrorWatchdog
 import io.github.fate_grand_automata.macos.bridge.pngDimensions
 import io.github.fate_grand_automata.macos.config.MirrorConfig
+import io.github.fate_grand_automata.macos.imaging.MirrorScreenshotService
+import io.github.fate_grand_automata.scripts.FgoGameAreaManager
 import io.github.fate_grand_automata.scripts.entrypoints.AutoBattle
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.lib_automata.ColorManager
+import io.github.lib_automata.Location
+import io.github.lib_automata.RealScale
 import io.github.lib_automata.ScriptAbortException
+import io.github.lib_automata.Size
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -175,10 +180,11 @@ private fun configureLogging(debug: Boolean) {
 }
 
 /**
- * Read-only bring-up check: window geometry, one capture, verdict. Never
- * issues taps or drags. The brightness/frozen-session heuristic of the full
- * session watchdog is not applied here — a successful capture with plausible
- * dimensions is the OK condition.
+ * Read-only bring-up check: window geometry, one capture through the
+ * production screenshot pipeline, verdict. Never issues taps or drags. The
+ * brightness/frozen-session heuristic of the full session watchdog is not
+ * applied here — a successful capture and a normalized canvas are the OK
+ * condition.
  */
 private fun runProbe(config: MirrorConfig) {
     if (!MirrorBridge.isMacOs) {
@@ -222,6 +228,25 @@ private fun runProbe(config: MirrorConfig) {
     val contentBox = geometry.contentBox
     println("content=${contentBox.width}x${contentBox.height}px at (${contentBox.x},${contentBox.y}) in capture")
 
+    // Run the production screenshot pipeline (capture -> content crop -> canvas
+    // normalization) once, read-only, so bring-up proves what script runs see.
+    // Mirrors HostModule's gameAreaManager construction from the content box.
+    val gameAreaManager = FgoGameAreaManager(
+        gameSizeWithBorders = Size(contentBox.width, contentBox.height),
+        offset = { Location() },
+    )
+    val canvasResult = runCatching {
+        MirrorScreenshotService(config, ColorManager(), RealScale(gameAreaManager), gameAreaManager)
+            .use { service -> service.takeScreenshot().use { "${it.width}x${it.height}" } }
+    }
+    val canvas = canvasResult.getOrNull()
+    if (canvas == null) {
+        println("canvas-check=FAILED: ${canvasResult.exceptionOrNull()?.message}")
+        println("OUTCOME=CANVAS_FAILED")
+        return
+    }
+
+    println("canvas=$canvas")
     println("OUTCOME=OK")
 }
 

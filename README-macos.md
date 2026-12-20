@@ -19,8 +19,12 @@ includes `:macos` and `:host` instead.
 
 - **Capture** — `CGWindowListCreateImage` in window-ID mode captures the
   Mirroring window's backing store (occlusion-proof), then the iPhone content
-  box is cropped out of the window capture (title bar + side chrome removed).
-  Geometry (window id, bounds, zoom) is re-read fresh per command — never
+  box is cropped out of the window capture (title bar + side chrome removed)
+  and resized to the script canvas — height 720, width following the content's
+  aspect (~1559×720 at the largest Mirroring window). This is the same
+  normalization the Android app applies via `ResizedScreenshotProvider`, so
+  template matching is resolution-independent: the Mirroring window can be any
+  size. Geometry (window id, bounds, zoom) is re-read fresh per command — never
   cached across runs.
 - **Input** — session mouse events (`CGEventPost`) after activating the
   Mirroring window (`open -a "iPhone Mirroring"`). Session taps only:
@@ -73,9 +77,9 @@ fga-data/
   preferences.json                    created on first run
 ```
 
-Templates come from the Android app's asset set (`app/src/main/assets/...`);
-they are resolution-independent because matching rescales screenshots, and the
-Mirroring content box is the same 19.5:9 canvas the scripts were tuned for.
+Templates come from the Android app's asset set (`app/src/main/assets/...`).
+Every capture is normalized to the 720-height canvas before matching, so
+templates align at any Mirroring window size.
 
 ## Configuration
 
@@ -128,8 +132,9 @@ stats) is printed at the end of a Battle run.
   dropped session once before the script starts, halting loudly on a suspected
   auth prompt. A session that drops mid-run surfaces as a capture/injection error.
 - Window resize mid-run: capture and input re-read geometry per command, but
-  the DI container resolves window geometry once at startup — restart the host
-  after resizing the Mirroring window.
+  the DI container resolves window geometry (and thus the canvas resize
+  target) once at startup — restart the host after resizing the Mirroring
+  window.
 
 ## Testing
 
