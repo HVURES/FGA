@@ -169,6 +169,29 @@ private fun runProbe(config: MirrorConfig) {
         return
     }
 
+    val windows = MirrorBridge.findMirroringWindows(config.mirroringOwner)
+    println("mirroring windows: ${windows.size}")
+    for (w in windows) {
+        println("  id=${w.windowId} owner='${w.owner}' ${w.bounds.width}x${w.bounds.height}pt@(${w.bounds.x},${w.bounds.y}) onscreen=${w.onscreen} ghost=${w.ghost}")
+    }
+
+    val window = MirrorBridge.mainMirroringWindow(config.mirroringOwner)
+    if (window == null) {
+        println("OUTCOME=NO_WINDOW")
+        return
+    }
+
+    config.screensDir.mkdirs()
+    val probeFile = File.createTempFile("fga-probe-", ".png", config.screensDir)
+    try {
+        val captured = MirrorBridge.captureWindowPng(window.windowId, probeFile)
+        val dims = pngDimensions(probeFile)
+        val implied = dims?.let { it.first.toDouble() / window.bounds.width }
+        println("raw capture=$captured windowId=${window.windowId} dimensions=${dims?.let { "${it.first}x${it.second}" } ?: "none"} impliedScale=${implied ?: "n/a"}")
+    } finally {
+        probeFile.delete()
+    }
+
     val geometry = MirrorBridge.freshGeometry(config.mirroringOwner, config.screensDir)
     if (geometry == null) {
         println("OUTCOME=NO_WINDOW")
@@ -182,17 +205,7 @@ private fun runProbe(config: MirrorConfig) {
     val contentBox = geometry.contentBox
     println("content=${contentBox.width}x${contentBox.height}px at (${contentBox.x},${contentBox.y}) in capture")
 
-    config.screensDir.mkdirs()
-    val captureFile = File.createTempFile("fga-probe-", ".png", config.screensDir)
-    try {
-        val captured = MirrorBridge.captureWindowPng(geometry.windowId, captureFile)
-        val dimensions = pngDimensions(captureFile)
-        println("capture=$captured dimensions=${dimensions?.let { "${it.first}x${it.second}" } ?: "none"}")
-
-        println("OUTCOME=${if (captured && dimensions != null) "OK" else "DROPPED"}")
-    } finally {
-        captureFile.delete()
-    }
+    println("OUTCOME=OK")
 }
 
 private fun printBattleExit(exit: AutoBattle.ExitException) {
