@@ -244,6 +244,7 @@ object MirrorBridge {
 
         val cg = Quartz.coreGraphics
         val cf = Quartz.coreFoundation
+        val io = Quartz.imageIO
 
         val image = cg.CGWindowListCreateImage(
             CGRect.ByValue(), // CGRectNull: all zeros
@@ -278,7 +279,7 @@ object MirrorBridge {
                 return false
             }
 
-            val destination = cg.CGImageDestinationCreateWithURL(url, typeName, 1, null)
+            val destination = io.CGImageDestinationCreateWithURL(url, typeName, 1, null)
             if (destination == null) {
                 cf.CFRelease(url)
                 cf.CFRelease(typeName)
@@ -286,8 +287,8 @@ object MirrorBridge {
             }
 
             try {
-                cg.CGImageDestinationAddImage(destination, image, null)
-                return cg.CGImageDestinationFinalize(destination) && outFile.length() > 0
+                io.CGImageDestinationAddImage(destination, image, null)
+                return io.CGImageDestinationFinalize(destination) && outFile.length() > 0
             } finally {
                 cf.CFRelease(destination)
                 cf.CFRelease(url)

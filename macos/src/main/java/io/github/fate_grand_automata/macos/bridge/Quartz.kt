@@ -75,15 +75,22 @@ interface CoreGraphicsLibrary : Library {
 
     fun CGImageRelease(image: Pointer?)
 
+    fun CGEventCreateMouseEvent(source: Pointer?, eventType: Int, mousePos: CGPoint.ByValue, mouseButton: Int): Pointer?
+
+    fun CGEventPost(tap: Int, event: Pointer?)
+}
+
+/**
+ * PNG encoding lives in ImageIO, not CoreGraphics — CGImageDestination* are
+ * exported by ImageIO.framework (verified by dlsym on the M4 mini). Keeping
+ * them on a separate library avoids a dlsym miss against CoreGraphics.
+ */
+interface ImageIOLibrary : Library {
     fun CGImageDestinationCreateWithURL(url: Pointer?, typeName: Pointer?, count: Long, options: Pointer?): Pointer?
 
     fun CGImageDestinationAddImage(dest: Pointer?, image: Pointer?, properties: Pointer?): Boolean
 
     fun CGImageDestinationFinalize(dest: Pointer?): Boolean
-
-    fun CGEventCreateMouseEvent(source: Pointer?, eventType: Int, mousePos: CGPoint.ByValue, mouseButton: Int): Pointer?
-
-    fun CGEventPost(tap: Int, event: Pointer?)
 }
 
 interface CoreFoundationLibrary : Library {
@@ -127,6 +134,14 @@ object Quartz {
             "CoreFoundation",
             "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
             CoreFoundationLibrary::class.java,
+        )
+    }
+
+    val imageIO: ImageIOLibrary by lazy {
+        load(
+            "ImageIO",
+            "/System/Library/Frameworks/ImageIO.framework/ImageIO",
+            ImageIOLibrary::class.java,
         )
     }
 
