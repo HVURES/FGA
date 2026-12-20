@@ -15,8 +15,18 @@ object QuartzConstants {
     // CGWindow.h
     const val KCG_NULL_WINDOW_ID = 0
     const val KCG_WINDOW_LIST_OPTION_ALL = 0
-    const val KCG_WINDOW_LIST_OPTION_INCLOSING_WINDOW = 1 shl 9
-    const val KCG_WINDOW_IMAGE_BOUNDS_IGNORE_FRAMING = 1 shl 1
+
+    // kCGWindowListOptionIncludingWindow (CGWindow.h, 1 << 3): "Use only the
+    // window specified by windowID to construct the image." Passing any other
+    // value makes CGWindowListCreateImage composite the display instead of the
+    // window's backing store (observed: full-display-width capture on the M4
+    // mini's 1080p screen).
+    const val KCG_WINDOW_LIST_OPTION_INCLUDE_WINDOW = 1 shl 3
+
+    // kCGWindowImageBoundsIgnoreFraming (CGWindow.h, 1 << 0): exclude frame
+    // ornamentation such as shadow. (1 << 1 is kCGWindowImageShouldBeOpaque,
+    // which forces an opaque white background — not what the fork uses.)
+    const val KCG_WINDOW_IMAGE_BOUNDS_IGNORE_FRAMING = 1 shl 0
 
     // CGEvent.h
     const val KCG_EVENT_LEFT_MOUSE_DOWN = 1

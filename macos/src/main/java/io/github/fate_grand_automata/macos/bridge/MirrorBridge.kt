@@ -248,7 +248,7 @@ object MirrorBridge {
 
         val image = cg.CGWindowListCreateImage(
             CGRect.ByValue(), // CGRectNull: all zeros
-            QuartzConstants.KCG_WINDOW_LIST_OPTION_INCLOSING_WINDOW,
+            QuartzConstants.KCG_WINDOW_LIST_OPTION_INCLUDE_WINDOW,
             windowId,
             QuartzConstants.KCG_WINDOW_IMAGE_BOUNDS_IGNORE_FRAMING,
         ) ?: return false
