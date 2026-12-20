@@ -34,6 +34,10 @@ includes `:macos` and `:host` instead.
   Android TessBaseAPI binding.
 - **Preferences** — `preferences.json` in the data directory (`JsonPrefs`),
   replacing SharedPreferences. Battle behavior defaults match the Android core.
+- **Session watchdog** — before each run, `MirrorSession.ensureOk()` probes the
+  Mirroring window (capture + mean-brightness/frozen-session heuristic) and
+  recovers a dropped session once; a suspected auth prompt halts loudly instead
+  of tapping blindly. `--probe` stays a capture-only check.
 
 The phone itself stays locked; all input goes through the Mirroring window on
 the Mac side.
@@ -108,9 +112,8 @@ build/install/host/bin/host host.json --mode Battle
 ```
 
 Modes: `Battle`, `FP`, `Lottery`, `PresentBox`, `CEBomb`, `ServantLevel`,
-`Skill`. `SupportImageMaker` is not wired (produce support images with the
-Android app). `--debug` enables FINE-level script logs; Ctrl+C requests a
-clean script exit.
+`Skill`, `SupportImageMaker`. `--debug` enables FINE-level script logs; Ctrl+C
+requests a clean script exit.
 
 Exit codes: `0` on a clean finish (including a requested abort), `1` on an
 unexpected error. The battle exit summary (runs, refills, CE drops, turn
@@ -118,11 +121,12 @@ stats) is printed at the end of a Battle run.
 
 ## Known limitations (v1 scaffold)
 
-- `SupportImageMaker` mode not wired.
-- Screen recording is not supported (`startRecording()` returns null).
-- The session watchdog (`MirrorSession`) exists and is unit-testable but the
-  host does not run it yet; `--probe` is a capture-only check (no brightness
-  heuristic). Wire it before unattended runs.
+- Screen recording is not supported (`startRecording()` returns null); the
+  headless host never calls it, so it only matters if recording is added later.
+- The session watchdog is a startup gate, not a mid-run monitor: `ensureOk()`
+  probes the window (capture + mean-brightness/frozen heuristic) and recovers a
+  dropped session once before the script starts, halting loudly on a suspected
+  auth prompt. A session that drops mid-run surfaces as a capture/injection error.
 - Window resize mid-run: capture and input re-read geometry per command, but
   the DI container resolves window geometry once at startup — restart the host
   after resizing the Mirroring window.

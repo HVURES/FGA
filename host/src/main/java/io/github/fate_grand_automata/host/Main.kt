@@ -1,9 +1,12 @@
 package io.github.fate_grand_automata.host
 
 import io.github.fate_grand_automata.macos.bridge.MirrorBridge
+import io.github.fate_grand_automata.macos.bridge.MirrorSessionError
+import io.github.fate_grand_automata.macos.bridge.MirrorWatchdog
 import io.github.fate_grand_automata.macos.bridge.pngDimensions
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.scripts.entrypoints.AutoBattle
+import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import io.github.fate_grand_automata.scripts.enums.ScriptModeEnum
 import io.github.lib_automata.ColorManager
 import io.github.lib_automata.ScriptAbortException
@@ -44,6 +47,17 @@ fun main(args: Array<String>) {
         return
     }
 
+    // Gate the run on a usable mirroring session: never tap into a dropped or
+    // auth-prompted session (the fork's ensure_ok — halts loudly, never blind).
+    // Runs before the DI container resolves window geometry, so a dropped or
+    // missing window is recovered (or halted on) before the window is required.
+    try {
+        MirrorWatchdog.create(config).ensureOk()
+    } catch (e: MirrorSessionError) {
+        System.err.println("mirroring session not usable: ${e.message}")
+        exitProcess(1)
+    }
+
     val component = DaggerHostComponent.builder()
         .config(config)
         .colorManager(ColorManager())
@@ -59,10 +73,7 @@ fun main(args: Array<String>) {
         ScriptModeEnum.CEBomb -> component.autoCeBomb()
         ScriptModeEnum.ServantLevel -> component.autoServantLevel()
         ScriptModeEnum.Skill -> component.autoSkillUpgrade()
-        ScriptModeEnum.SupportImageMaker -> error(
-            "SupportImageMaker is not wired in the headless host yet; " +
-                "produce support images with the Android app instead",
-        )
+        ScriptModeEnum.SupportImageMaker -> component.supportImageMaker()
     }
 
     // Ctrl+C and host shutdown request a clean script exit
@@ -73,6 +84,12 @@ fun main(args: Array<String>) {
     entryPoint.scriptExitListener = { exception ->
         when (exception) {
             is AutoBattle.ExitException -> printBattleExit(exception)
+            is SupportImageMaker.ExitException -> println(
+                when (exception.reason) {
+                    is SupportImageMaker.ExitReason.Success -> "support images extracted"
+                    is SupportImageMaker.ExitReason.NotFound -> "no support entries found on screen"
+                }
+            )
             is ScriptAbortException -> println("aborted")
             else -> {
                 failure = exception
