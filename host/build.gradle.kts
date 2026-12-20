@@ -81,3 +81,19 @@ listOf(configurations.testCompileClasspath, configurations.testRuntimeClasspath)
 application {
     mainClass.set("io.github.fate_grand_automata.host.MainKt")
 }
+
+// Make host.jar runnable (java -jar) and give jpackage a --main-jar whose main
+// class is discoverable from the manifest for the macOS app bundle.
+//
+// The jpackage launcher does not apply every app.classpath entry from its .cfg,
+// so list the runtime siblings in the manifest too. jpackage copies every jar
+// beside host.jar in Contents/app, and the JVM resolves Class-Path entries
+// relative to host.jar, so the bundled app runs without a fat jar (OpenCV and
+// the JavaCPP natives stay as their original jars and load normally).
+tasks.jar {
+    manifest {
+        attributes["Main-Class"] = "io.github.fate_grand_automata.host.MainKt"
+        attributes["Class-Path"] = configurations.runtimeClasspath
+            .get().files.joinToString(" ") { it.name }
+    }
+}
