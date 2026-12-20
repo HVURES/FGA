@@ -36,6 +36,12 @@ reorderable_version = "3.1.0"
 shizuku_version = "13.1.5"
 tesseract4android_version = "4.9.0"
 
+# macOS backend (fork addition)
+jna_version = "5.19.1"
+bytedeco_opencv_version = "4.14.0-1.5.14"
+javacpp_version = "1.5.14"
+dagger_version = "2.60.1"
+
 timber_version = "5.0.1"
 
 compose_bom_version = "2026.11.01"
@@ -94,6 +100,17 @@ androidx-documentfile = { module = "androidx.documentfile:documentfile", version
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout_version" }
 
 opencv = { group = "org.opencv", name = "opencv", version.ref = "opencv_version" }
+
+# macOS backend (fork addition): JNA for CoreGraphics, bytedeco OpenCV for
+# desktop natives (org.opencv:opencv is an AAR and cannot run off Android)
+jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna_version" }
+opencv-bytedeco = { group = "org.bytedeco", name = "opencv", version.ref = "bytedeco_opencv_version" }
+# OpenBLAS native the bytedeco OpenCV build links against (jniopenblas_nolapack);
+# version pinned to what the opencv 4.14.0 POM declares, classifier picked per machine.
+openblas-bytedeco = { group = "org.bytedeco", name = "openblas", version = "0.3.34-1.5.14" }
+javacpp-platform = { group = "org.bytedeco", name = "javacpp-platform", version.ref = "javacpp_version" }
+dagger = { group = "com.google.dagger", name = "dagger", version.ref = "dagger_version" }
+dagger-compiler = { group = "com.google.dagger", name = "dagger-compiler", version.ref = "dagger_version" }
 tesseract4android = { module = "cz.adaptech.tesseract4android:tesseract4android", version.ref = "tesseract4android_version" }
 
 junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit_bom_version" }

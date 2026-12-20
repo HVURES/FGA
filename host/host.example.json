@@ -1,0 +1,9 @@
+{
+  "dataDir": "fga-data",
+  "mirroringOwner": "iPhone Mirroring",
+  "tesseractBin": "tesseract",
+  "tessdataDir": null,
+  "holdMs": 0,
+  "dragSteps": 10,
+  "dragStepDelayMs": 15
+}

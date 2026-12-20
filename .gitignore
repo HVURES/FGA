@@ -2,6 +2,7 @@
 .gradle
 .kotlin
 build
+*.log
 
 /local.properties
 /.idea/

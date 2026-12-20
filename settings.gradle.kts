@@ -45,9 +45,12 @@ dependencyResolutionManagement {
     }
 }
 
-include(":prefs")
 include(":scripts")
 include(":libautomata")
-include(":app")
+
+// Fork addition: macOS + iPhone Mirroring backend. Replaces the Android-only
+// :app and :prefs modules. See README-macos.md.
+include(":macos")
+include(":host")
 
 rootProject.name = "Fate Grand Automata"

@@ -1,0 +1,83 @@
+package io.github.fate_grand_automata.macos.imaging
+
+import io.github.fate_grand_automata.IStorageProvider
+import io.github.fate_grand_automata.SupportImageKind
+import io.github.fate_grand_automata.macos.config.MirrorConfig
+import io.github.fate_grand_automata.scripts.enums.GameServer
+import io.github.lib_automata.Pattern
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import javax.inject.Inject
+
+/**
+ * File-backed storage for the headless host, replacing the Android
+ * MediaStore/SharedPreferences-backed StorageProvider:
+ *
+ *   dataDir/
+ *     support/servant/  support images per servant (PNG, one or more per name)
+ *     support/ce/        support images per craft essence
+ *     support/friend/    friend list images
+ *     drops/battle/      battle drop screenshots
+ *     drops/bond/<server>/  bond screenshots
+ *     drops/debug/       dump() images
+ */
+class DirStorageProvider @Inject constructor(private val config: MirrorConfig) : IStorageProvider {
+    override val supportImageTempDir: File get() = File(config.supportDir, "temp").also { it.mkdirs() }
+
+    private fun kindDir(kind: SupportImageKind): File =
+        File(config.supportDir, kind.name.lowercase()).also { it.mkdirs() }
+
+    override fun writeSupportImage(kind: SupportImageKind, name: String): OutputStream =
+        File(kindDir(kind), name).outputStream()
+
+    /**
+     * All images stored under [name]: the exact match plus any `name.N` variants
+     * (the Android provider allows multiple captures per support image).
+     */
+    override fun readSupportImage(kind: SupportImageKind, name: String): List<InputStream> {
+        val dir = kindDir(kind)
+        val matches = dir.listFiles { file ->
+            file.name == name || file.name.startsWith("$name.")
+        } ?: return emptyList()
+
+        return matches.sortedBy { it.name }.map { it.inputStream() }
+    }
+
+    override fun list(kind: SupportImageKind): List<String> =
+        (kindDir(kind).listFiles()?.map { it.name } ?: emptyList()).sorted()
+
+    override fun dropScreenshot(patterns: List<Pattern>) {
+        val dir = File(config.dropsDir, "battle").also { it.mkdirs() }
+        val timestamp = System.currentTimeMillis()
+
+        patterns.forEachIndexed { index, pattern ->
+            writePng(File(dir, "drop-$timestamp-$index.png"), pattern)
+            pattern.close()
+        }
+    }
+
+    override fun dropBondScreenShot(pattern: Pattern, server: GameServer) {
+        val dir = File(config.dropsDir, "bond/${server.simple}").also { it.mkdirs() }
+
+        writePng(File(dir, "bond-${System.currentTimeMillis()}.png"), pattern)
+        pattern.close()
+    }
+
+    override fun dump(name: String, image: Pattern) {
+        val dir = File(config.dropsDir, "debug").also { it.mkdirs() }
+
+        writePng(File(dir, "$name.png"), image)
+        image.close()
+    }
+
+    /** Marker file; harmless on a desktop host, kept for interface parity. */
+    override fun createNoMediaFile() {
+        val dir = config.dropsDir.also { it.mkdirs() }
+        File(dir, ".nomedia").outputStream().use { }
+    }
+
+    private fun writePng(target: File, pattern: Pattern) {
+        target.outputStream().use(pattern::save)
+    }
+}
