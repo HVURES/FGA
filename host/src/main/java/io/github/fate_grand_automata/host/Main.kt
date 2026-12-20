@@ -253,5 +253,6 @@ private fun runProbe(config: MirrorConfig) {
 private fun printBattleExit(exit: AutoBattle.ExitException) {
     val state = exit.state
     println("battle finished: runs=${state.timesRan}, refills=${state.timesRefilled}, ceDrops=${state.ceDropCount}")
+    println("exit reason: ${exit.reason}")
     println("turns per run: avg=${state.averageTurnsPerRun}, min=${state.minTurnsPerRun}, max=${state.maxTurnsPerRun}")
 }
