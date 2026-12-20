@@ -45,6 +45,7 @@ dagger_version = "2.60.1"
 timber_version = "5.0.1"
 
 compose_bom_version = "2026.11.01"
+compose_multiplatform_version = "1.13.0"
 
 
 coil_version = "3.6.3"
@@ -147,6 +148,8 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless_version" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp_version" }
 
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin_version" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose_multiplatform_version" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin_version" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin_version" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin_version" }
 

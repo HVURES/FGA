@@ -52,5 +52,6 @@ include(":libautomata")
 // :app and :prefs modules. See README-macos.md.
 include(":macos")
 include(":host")
+include(":configui")
 
 rootProject.name = "Fate Grand Automata"
