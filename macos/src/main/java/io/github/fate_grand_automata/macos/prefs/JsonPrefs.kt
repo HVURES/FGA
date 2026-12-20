@@ -362,14 +362,29 @@ class JsonPrefs @Inject constructor(config: MirrorConfig) : IPreferences {
     override fun addPerServerConfigPref(server: GameServer): IPerServerConfigPrefs =
         getPerServerConfigPref(server)
 
-    override fun forBattleConfig(id: String): IBattleConfig {
-        val configs = doc.configArray("battleConfigs")
-        val existing = configs.firstOrNull { it["id"] == id }
-        if (existing != null) return JsonBattleConfig(existing)
+    override fun forBattleConfig(id: String): IBattleConfig = JsonBattleConfig(battleConfigNode(id))
 
-        val created = mutableMapOf<String, Any?>("id" to id)
-        configs.add(created)
-        return JsonBattleConfig(created)
+    /** Find-or-create a battle config's JSON node; the write accessors below reuse it. */
+    private fun battleConfigNode(id: String): MutableMap<String, Any?> {
+        val configs = doc.configArray("battleConfigs")
+        return configs.firstOrNull { it["id"] == id }
+            ?: mutableMapOf<String, Any?>("id" to id).also { configs.add(it) }
+    }
+
+    /** Write the party slot; -1 means "use the in-game party". */
+    fun setBattleConfigParty(id: String, party: Int) = doc.setIn(battleConfigNode(id), "party", party)
+
+    /** Write the support selection: mode (stored as the enum name), preferred servants and CEs. */
+    fun setBattleConfigSupport(
+        id: String,
+        selectionMode: SupportSelectionModeEnum,
+        preferredServants: List<String>,
+        preferredCEs: List<String>,
+    ) {
+        val support = doc.nestedObject(battleConfigNode(id), "support")
+        doc.setIn(support, "selectionMode", selectionMode.name)
+        doc.setStringListIn(support, "preferredServants", preferredServants)
+        doc.setStringListIn(support, "preferredCEs", preferredCEs)
     }
 
     override fun addBattleConfig(id: String): IBattleConfig = forBattleConfig(id)
