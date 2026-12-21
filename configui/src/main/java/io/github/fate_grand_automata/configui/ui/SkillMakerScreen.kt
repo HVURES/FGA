@@ -3,6 +3,8 @@ package io.github.fate_grand_automata.configui.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.configui.SkillCommandValidation
@@ -125,20 +128,31 @@ fun SkillMakerScreen(initialCommand: String, onDone: (String) -> Unit, onCancel:
 @Composable
 private fun WaveEditor(wave: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit, revision: Int) {
     val turns = remember(revision) { model.stages[wave] }
+    var collapsed by remember { mutableStateOf(false) }
+    val actionCount = turns.sumOf { it.size }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Wave ${wave + 1}", style = MaterialTheme.typography.labelLarge)
-            turns.forEachIndexed { turnIndex, _ ->
-                TurnEditor(wave, turnIndex, model, edit, revision)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Wave ${wave + 1}", style = MaterialTheme.typography.labelLarge)
+                Text(if (actionCount == 1) "1 action" else "$actionCount actions", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { collapsed = !collapsed }) { Text(if (collapsed) "Expand" else "Collapse") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { edit { model.addTurn(wave) } }) { Text("Add turn") }
-                TextButton(onClick = { edit { model.removeWave(wave) } }) { Text("Remove wave") }
-                TextButton(onClick = { edit { model.moveWave(wave, -1) } }) { Text("Wave up") }
-                TextButton(onClick = { edit { model.moveWave(wave, 1) } }) { Text("Wave down") }
+            if (!collapsed) {
+                turns.forEachIndexed { turnIndex, _ ->
+                    TurnEditor(wave, turnIndex, model, edit, revision)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = { edit { model.addTurn(wave) } }) { Text("Add turn") }
+                    TextButton(onClick = { edit { model.removeWave(wave) } }) { Text("Remove wave") }
+                    TextButton(onClick = { edit { model.moveWave(wave, -1) } }) { Text("Wave up") }
+                    TextButton(onClick = { edit { model.moveWave(wave, 1) } }) { Text("Wave down") }
+                }
             }
         }
     }
@@ -165,6 +179,7 @@ private fun TurnEditor(wave: Int, turn: Int, model: SkillCommandModel, edit: (()
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActionEditor(wave: Int, turn: Int, index: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit, revision: Int) {
     val action = remember(revision) { model.stages[wave][turn][index] }
@@ -172,7 +187,10 @@ private fun ActionEditor(wave: Int, turn: Int, index: Int, model: SkillCommandMo
         edit { model.stages[wave][turn][index] = updated }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         OptionDropdown(
             label = "Action",
             options = ActionType.entries.toList(),
