@@ -363,14 +363,14 @@ private fun TargetEnemyParams(action: AutoSkillAction.TargetEnemy, replace: (Aut
 @Composable
 private fun OrderChangeParams(action: AutoSkillAction.OrderChange, replace: (AutoSkillAction) -> Unit) {
     OptionDropdown(
-        label = "From",
+        label = "Front",
         options = OrderChangeMember.Starting.list,
         selected = action.starting,
         optionLabel = ::orderMemberLabel,
         onSelect = { starting -> replace(AutoSkillAction.OrderChange(starting, action.sub)) },
     )
     OptionDropdown(
-        label = "To",
+        label = "Back",
         options = OrderChangeMember.Sub.list,
         selected = action.sub,
         optionLabel = ::orderMemberLabel,
