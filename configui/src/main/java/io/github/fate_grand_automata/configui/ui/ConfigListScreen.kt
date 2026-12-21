@@ -91,7 +91,7 @@ fun ConfigListScreen(repository: ConfigRepository, onEdit: (String) -> Unit) {
                         "This config is active for the current game server."
                     } else {
                         "This is the last remaining config."
-                    }
+                    },
                 )
             },
             confirmButton = {

@@ -51,6 +51,7 @@ private fun AppShell(repository: ConfigRepository) {
             repository = repository,
             onEdit = { id -> screen = Screen.Editor(id) },
         )
+
         is Screen.Editor -> ConfigEditorScreen(
             repository = repository,
             configId = current.configId,

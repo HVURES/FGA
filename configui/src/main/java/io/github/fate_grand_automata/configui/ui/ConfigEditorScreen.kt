@@ -123,6 +123,7 @@ fun ConfigEditorScreen(repository: ConfigRepository, configId: String, onBack: (
                             Text("Valid", color = MaterialTheme.colorScheme.primary)
                             summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
+
                         is SkillCommandValidation.Invalid -> {
                             Text(validation.message, color = MaterialTheme.colorScheme.error)
                         }
