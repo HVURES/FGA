@@ -53,4 +53,14 @@ class SkillCommandModelTest {
         emptied.removeAction(0, 0, 0) // remove the only action
         assertEquals("", emptied.serialize()) // empty turn, still stable
     }
+
+    @Test fun multiNpAtkRoundTrip() = assertEquals("456", SkillCommandModel.from("456").serialize())
+
+    @Test fun adjacentAtksCollapseOnReload() {
+        val model = SkillCommandModel.from("")
+        model.stages[0][0].add(AutoSkillAction.Atk.np(CommandCard.NP.A))
+        model.stages[0][0].add(AutoSkillAction.Atk.noOp())
+        assertEquals("40", model.serialize()) // a direct add does not merge adjacent Atks
+        assertEquals("4", SkillCommandModel.from("40").serialize()) // the parser merges them on reload
+    }
 }
