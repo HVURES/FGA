@@ -112,7 +112,7 @@ fun SkillMakerScreen(initialCommand: String, onDone: (String) -> Unit, onCancel:
             }
 
             model.stages.forEachIndexed { waveIndex, _ ->
-                WaveEditor(waveIndex, model, edit)
+                WaveEditor(waveIndex, model, edit, revision)
             }
 
             Button(onClick = { edit { model.addWave() } }) { Text("Add wave") }
@@ -123,8 +123,8 @@ fun SkillMakerScreen(initialCommand: String, onDone: (String) -> Unit, onCancel:
 }
 
 @Composable
-private fun WaveEditor(wave: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit) {
-    val turns = model.stages[wave]
+private fun WaveEditor(wave: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit, revision: Int) {
+    val turns = remember(revision) { model.stages[wave] }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -132,7 +132,7 @@ private fun WaveEditor(wave: Int, model: SkillCommandModel, edit: (() -> Unit) -
         ) {
             Text("Wave ${wave + 1}", style = MaterialTheme.typography.labelLarge)
             turns.forEachIndexed { turnIndex, _ ->
-                TurnEditor(wave, turnIndex, model, edit)
+                TurnEditor(wave, turnIndex, model, edit, revision)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { edit { model.addTurn(wave) } }) { Text("Add turn") }
@@ -145,14 +145,14 @@ private fun WaveEditor(wave: Int, model: SkillCommandModel, edit: (() -> Unit) -
 }
 
 @Composable
-private fun TurnEditor(wave: Int, turn: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit) {
-    val actions = model.stages[wave][turn]
+private fun TurnEditor(wave: Int, turn: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit, revision: Int) {
+    val actions = remember(revision) { model.stages[wave][turn] }
     Column(
         modifier = Modifier.padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         actions.forEachIndexed { index, _ ->
-            ActionEditor(wave, turn, index, model, edit)
+            ActionEditor(wave, turn, index, model, edit, revision)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { edit { model.addAction(wave, turn, defaultAction(ActionType.ServantSkill)) } }) {
@@ -166,8 +166,8 @@ private fun TurnEditor(wave: Int, turn: Int, model: SkillCommandModel, edit: (()
 }
 
 @Composable
-private fun ActionEditor(wave: Int, turn: Int, index: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit) {
-    val action = model.stages[wave][turn][index]
+private fun ActionEditor(wave: Int, turn: Int, index: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit, revision: Int) {
+    val action = remember(revision) { model.stages[wave][turn][index] }
     val replace: (AutoSkillAction) -> Unit = { updated ->
         edit { model.stages[wave][turn][index] = updated }
     }
