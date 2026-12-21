@@ -61,6 +61,19 @@ fun ConfigEditorScreen(repository: ConfigRepository, configId: String, onBack: (
     var servantsText by remember { mutableStateOf(config.support.preferredServants.joinToString("\n")) }
     var cesText by remember { mutableStateOf(config.support.preferredCEs.joinToString("\n")) }
 
+    var showSkillMaker by remember { mutableStateOf(false) }
+
+    // The skill-maker builder replaces the editor body in place. The draft state
+    // above is tied to this composition position, so unsaved edits survive the toggle.
+    if (showSkillMaker) {
+        SkillMakerScreen(
+            initialCommand = skillCommand,
+            onDone = { skillCommand = it; showSkillMaker = false },
+            onCancel = { showSkillMaker = false },
+        )
+        return
+    }
+
     val validation = remember(skillCommand) { SkillCommandValidator.validate(skillCommand) }
     val summary = remember(skillCommand, validation) {
         if (validation is SkillCommandValidation.Valid) {
@@ -118,6 +131,7 @@ fun ConfigEditorScreen(repository: ConfigRepository, configId: String, onBack: (
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 3,
                     )
+                    TextButton(onClick = { showSkillMaker = true }) { Text("Build visually") }
                     when (validation) {
                         is SkillCommandValidation.Valid -> {
                             Text("Valid", color = MaterialTheme.colorScheme.primary)

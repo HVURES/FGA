@@ -1,5 +1,6 @@
 package io.github.fate_grand_automata.configui
 
+import io.github.fate_grand_automata.configui.skillmaker.SkillCommandModel
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.macos.prefs.JsonPrefs
 import io.github.fate_grand_automata.scripts.enums.SupportSelectionModeEnum
@@ -88,5 +89,17 @@ class ConfigRepositoryTest {
 
         val config = repo(dir).listConfigs().single { it.id == a.id }
         assertEquals("0", config.skillCommand)
+    }
+
+    @Test
+    fun builtSkillCommandPersists(@TempDir dir: File) {
+        val repo = repo(dir)
+        val a = repo.createConfig("Alpha")
+        val built = SkillCommandModel.from("a1").serialize()
+
+        repo.setSkillCommand(a.id, built)
+
+        val config = repo(dir).listConfigs().single { it.id == a.id }
+        assertEquals(built, config.skillCommand)
     }
 }
