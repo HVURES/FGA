@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,12 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import io.github.fate_grand_automata.configui.ui.ConfigEditorScreen
 import io.github.fate_grand_automata.configui.ui.ConfigListScreen
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.macos.prefs.JsonPrefs
 import java.io.File
 
-/** Which screen is showing; the editor screen arrives in Task 5. */
+/** Which screen is showing. */
 private sealed interface Screen {
     data object List : Screen
     data class Editor(val configId: String) : Screen
@@ -52,7 +51,11 @@ private fun AppShell(repository: ConfigRepository) {
             repository = repository,
             onEdit = { id -> screen = Screen.Editor(id) },
         )
-        is Screen.Editor -> EditorPlaceholder(configId = current.configId, onBack = { screen = Screen.List })
+        is Screen.Editor -> ConfigEditorScreen(
+            repository = repository,
+            configId = current.configId,
+            onBack = { screen = Screen.List },
+        )
     }
 }
 
@@ -64,19 +67,5 @@ private fun MissingDataDirNotice() {
     ) {
         Text("FGA Battle Config needs the host's data directory.", style = MaterialTheme.typography.titleMedium)
         Text("Launch as: FGAConfig <dataDir>  (the folder containing preferences.json)")
-    }
-}
-
-/** Placeholder until the editor screen lands in Task 5. */
-@Composable
-private fun EditorPlaceholder(configId: String, onBack: () -> Unit) {
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("Editor for config $configId — wired in Task 5.")
-            Button(onClick = onBack) { Text("Back") }
-        }
     }
 }
