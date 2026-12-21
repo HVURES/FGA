@@ -11,12 +11,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -140,7 +146,16 @@ private fun WaveEditor(wave: Int, model: SkillCommandModel, edit: (() -> Unit) -
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Wave ${wave + 1}", style = MaterialTheme.typography.labelLarge)
-                Text(if (actionCount == 1) "1 action" else "$actionCount actions", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (actionCount ==
+                        1
+                    ) {
+                        "1 action"
+                    } else {
+                        "$actionCount actions"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 TextButton(onClick = { collapsed = !collapsed }) { Text(if (collapsed) "Expand" else "Collapse") }
             }
             if (!collapsed) {
@@ -181,35 +196,51 @@ private fun TurnEditor(wave: Int, turn: Int, model: SkillCommandModel, edit: (()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionEditor(wave: Int, turn: Int, index: Int, model: SkillCommandModel, edit: (() -> Unit) -> Unit, revision: Int) {
+private fun ActionEditor(
+    wave: Int,
+    turn: Int,
+    index: Int,
+    model: SkillCommandModel,
+    edit: (() -> Unit) -> Unit,
+    revision: Int,
+) {
     val action = remember(revision) { model.stages[wave][turn][index] }
     val replace: (AutoSkillAction) -> Unit = { updated ->
         edit { model.stages[wave][turn][index] = updated }
     }
 
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        OptionDropdown(
-            label = "Action",
-            options = ActionType.entries.toList(),
-            selected = actionTypeOf(action),
-            optionLabel = ::actionTypeLabel,
-            onSelect = { type -> replace(defaultAction(type)) },
-        )
-        when (action) {
-            is AutoSkillAction.ServantSkill -> ServantSkillParams(action, replace)
-            is AutoSkillAction.MasterSkill -> MasterSkillParams(action, replace)
-            is AutoSkillAction.CommandSpell -> CommandSpellParams(action, replace)
-            is AutoSkillAction.Atk -> AtkParams(action, replace)
-            is AutoSkillAction.TargetEnemy -> TargetEnemyParams(action, replace)
-            is AutoSkillAction.OrderChange -> OrderChangeParams(action, replace)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OptionDropdown(
+                label = "Action",
+                options = ActionType.entries.toList(),
+                selected = actionTypeOf(action),
+                optionLabel = ::actionTypeLabel,
+                onSelect = { type -> replace(defaultAction(type)) },
+            )
+            when (action) {
+                is AutoSkillAction.ServantSkill -> ServantSkillParams(action, replace)
+                is AutoSkillAction.MasterSkill -> MasterSkillParams(action, replace)
+                is AutoSkillAction.CommandSpell -> CommandSpellParams(action, replace)
+                is AutoSkillAction.Atk -> AtkParams(action, replace)
+                is AutoSkillAction.TargetEnemy -> TargetEnemyParams(action, replace)
+                is AutoSkillAction.OrderChange -> OrderChangeParams(action, replace)
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { edit { model.moveAction(wave, turn, index, -1) } }) { Text("Up") }
-            TextButton(onClick = { edit { model.moveAction(wave, turn, index, 1) } }) { Text("Down") }
-            TextButton(onClick = { edit { model.removeAction(wave, turn, index) } }) { Text("Remove") }
+        Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+            IconButton(onClick = { edit { model.moveAction(wave, turn, index, -1) } }) {
+                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move action up")
+            }
+            IconButton(onClick = { edit { model.moveAction(wave, turn, index, 1) } }) {
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move action down")
+            }
+            IconButton(onClick = { edit { model.removeAction(wave, turn, index) } }) {
+                Icon(Icons.Default.Delete, contentDescription = "Remove action")
+            }
         }
     }
 }
@@ -223,19 +254,22 @@ private fun <T> OptionDropdown(
     onSelect: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }) {
-            Text("$label: ${selected?.let(optionLabel) ?: "—"}")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    onClick = {
-                        onSelect(option)
-                        expanded = false
-                    },
-                    text = { Text(optionLabel(option)) },
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Box {
+            OutlinedButton(onClick = { expanded = true }) {
+                Text(selected?.let(optionLabel) ?: "—")
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        onClick = {
+                            onSelect(option)
+                            expanded = false
+                        },
+                        text = { Text(optionLabel(option)) },
+                    )
+                }
             }
         }
     }
@@ -250,11 +284,12 @@ private fun ServantSkillParams(action: AutoSkillAction.ServantSkill, replace: (A
         optionLabel = ::servantSkillLabel,
         onSelect = { skill -> replace(AutoSkillAction.ServantSkill(skill, action.targets)) },
     )
-    Text("Targets", style = MaterialTheme.typography.labelLarge)
-    ServantTargetPicker(
-        targets = action.targets,
-        onChange = { targets -> replace(AutoSkillAction.ServantSkill(action.skill, targets)) },
-    )
+    LabeledField("Targets") {
+        ServantTargetPicker(
+            targets = action.targets,
+            onChange = { targets -> replace(AutoSkillAction.ServantSkill(action.skill, targets)) },
+        )
+    }
 }
 
 @Composable
@@ -266,46 +301,50 @@ private fun MasterSkillParams(action: AutoSkillAction.MasterSkill, replace: (Aut
         optionLabel = ::masterSkillLabel,
         onSelect = { skill -> replace(AutoSkillAction.MasterSkill(skill, action.target)) },
     )
-    Text("Target", style = MaterialTheme.typography.labelLarge)
-    SingleTargetPicker(
-        selected = action.target,
-        onChange = { target -> replace(AutoSkillAction.MasterSkill(action.skill, target)) },
-    )
+    LabeledField("Target") {
+        SingleTargetPicker(
+            selected = action.target,
+            onChange = { target -> replace(AutoSkillAction.MasterSkill(action.skill, target)) },
+        )
+    }
 }
 
 @Composable
 private fun CommandSpellParams(action: AutoSkillAction.CommandSpell, replace: (AutoSkillAction) -> Unit) {
     Text("NP charge (the only command spell)", style = MaterialTheme.typography.bodySmall)
-    Text("Target", style = MaterialTheme.typography.labelLarge)
-    SingleTargetPicker(
-        selected = action.target,
-        onChange = { target -> replace(AutoSkillAction.CommandSpell(action.skill, target)) },
-    )
+    LabeledField("Target") {
+        SingleTargetPicker(
+            selected = action.target,
+            onChange = { target -> replace(AutoSkillAction.CommandSpell(action.skill, target)) },
+        )
+    }
 }
 
 @Composable
 private fun AtkParams(action: AutoSkillAction.Atk, replace: (AutoSkillAction) -> Unit) {
-    Text("NP cards", style = MaterialTheme.typography.labelLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CommandCard.NP.list.forEach { np ->
-            FilterChip(
-                selected = action.nps.contains(np),
-                onClick = {
-                    val nps = if (action.nps.contains(np)) action.nps - np else action.nps + np
-                    replace(AutoSkillAction.Atk(nps, action.cardsBeforeNP))
-                },
-                label = { Text(npLabel(np)) },
-            )
+    LabeledField("NP cards") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CommandCard.NP.list.forEach { np ->
+                FilterChip(
+                    selected = action.nps.contains(np),
+                    onClick = {
+                        val nps = if (action.nps.contains(np)) action.nps - np else action.nps + np
+                        replace(AutoSkillAction.Atk(nps, action.cardsBeforeNP))
+                    },
+                    label = { Text(npLabel(np)) },
+                )
+            }
         }
     }
-    Text("Cards before NP", style = MaterialTheme.typography.labelLarge)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        (0..2).forEach { count ->
-            FilterChip(
-                selected = action.cardsBeforeNP == count,
-                onClick = { replace(AutoSkillAction.Atk(action.nps, count)) },
-                label = { Text(count.toString()) },
-            )
+    LabeledField("Cards before NP") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (0..2).forEach { count ->
+                FilterChip(
+                    selected = action.cardsBeforeNP == count,
+                    onClick = { replace(AutoSkillAction.Atk(action.nps, count)) },
+                    label = { Text(count.toString()) },
+                )
+            }
         }
     }
 }
@@ -387,8 +426,21 @@ private fun ServantTargetPicker(targets: List<ServantTarget>, onChange: (List<Se
     }
 }
 
+@Composable
+private fun LabeledField(label: String, control: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        control()
+    }
+}
+
 private enum class ActionType {
-    ServantSkill, MasterSkill, CommandSpell, Attack, TargetEnemy, OrderChange
+    ServantSkill,
+    MasterSkill,
+    CommandSpell,
+    Attack,
+    TargetEnemy,
+    OrderChange,
 }
 
 private fun actionTypeOf(action: AutoSkillAction): ActionType = when (action) {
