@@ -17,6 +17,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import io.github.fate_grand_automata.configui.ui.ConfigEditorScreen
 import io.github.fate_grand_automata.configui.ui.ConfigListScreen
+import io.github.fate_grand_automata.configui.ui.SettingsScreen
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.macos.prefs.JsonPrefs
 import java.io.File
@@ -25,6 +26,7 @@ import java.io.File
 private sealed interface Screen {
     data object List : Screen
     data class Editor(val configId: String) : Screen
+    data object Settings : Screen
 }
 
 fun main(args: Array<String>) = application {
@@ -37,24 +39,30 @@ fun main(args: Array<String>) = application {
                 MissingDataDirNotice()
             } else {
                 val repository = remember { ConfigRepository(JsonPrefs(MirrorConfig(dataDir = dataDir))) }
-                AppShell(repository)
+                AppShell(repository, dataDir)
             }
         }
     }
 }
 
 @Composable
-private fun AppShell(repository: ConfigRepository) {
+private fun AppShell(repository: ConfigRepository, dataDir: File) {
     var screen by remember { mutableStateOf<Screen>(Screen.List) }
     when (val current = screen) {
         is Screen.List -> ConfigListScreen(
             repository = repository,
             onEdit = { id -> screen = Screen.Editor(id) },
+            onOpenSettings = { screen = Screen.Settings },
         )
 
         is Screen.Editor -> ConfigEditorScreen(
             repository = repository,
             configId = current.configId,
+            onBack = { screen = Screen.List },
+        )
+
+        is Screen.Settings -> SettingsScreen(
+            dataDir = dataDir,
             onBack = { screen = Screen.List },
         )
     }

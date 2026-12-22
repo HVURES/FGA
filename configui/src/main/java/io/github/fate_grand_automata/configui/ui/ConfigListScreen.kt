@@ -38,12 +38,21 @@ import io.github.fate_grand_automata.scripts.prefs.IBattleConfig
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConfigListScreen(repository: ConfigRepository, onEdit: (String) -> Unit) {
+fun ConfigListScreen(repository: ConfigRepository, onEdit: (String) -> Unit, onOpenSettings: () -> Unit) {
     var configs by remember { mutableStateOf(repository.listConfigs()) }
     var pendingDelete by remember { mutableStateOf<IBattleConfig?>(null) }
     val activeId = repository.activeId()
 
-    Scaffold(topBar = { TopAppBar(title = { Text("FGA Battle Config") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("FGA Battle Config") },
+                actions = {
+                    TextButton(onClick = onOpenSettings) { Text("Settings") }
+                },
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
