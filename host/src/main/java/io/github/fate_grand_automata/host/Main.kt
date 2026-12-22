@@ -6,6 +6,8 @@ import io.github.fate_grand_automata.macos.bridge.MirrorWatchdog
 import io.github.fate_grand_automata.macos.bridge.pngDimensions
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.macos.imaging.MirrorScreenshotService
+import io.github.fate_grand_automata.macos.prefs.SettingsStore
+import io.github.fate_grand_automata.macos.prefs.withGesturePrefs
 import io.github.fate_grand_automata.scripts.FgoGameAreaManager
 import io.github.fate_grand_automata.scripts.entrypoints.AutoBattle
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
@@ -45,7 +47,8 @@ fun main(args: Array<String>) {
     val options = parseArgs(args)
     configureLogging(options.debug)
 
-    val config = loadConfig(options.configPath)
+    val hostConfig = loadConfig(options.configPath)
+    val config = hostConfig.withGesturePrefs(SettingsStore(hostConfig.preferencesFile))
 
     if (options.probe) {
         runProbe(config)
