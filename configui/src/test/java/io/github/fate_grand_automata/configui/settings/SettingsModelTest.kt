@@ -65,4 +65,14 @@ class SettingsModelTest {
         assertEquals(80, parseSetting(minSim, "80"))
         assertEquals(99, parseSetting(minSim, "200"))
     }
+
+    @Test
+    fun defaultSettingsDraftHoldsEveryKeyAtItsDefaultString() {
+        val draft = defaultSettingsDraft()
+        assertEquals(18, draft.size)
+        assertEquals("0", draft["holdMs"])
+        assertEquals("100", draft["swipeMultiplier"])
+        assertEquals("80", draft["minSimilarity"])
+        assertEquals("20", draft["supportMaxUpdates"])
+    }
 }

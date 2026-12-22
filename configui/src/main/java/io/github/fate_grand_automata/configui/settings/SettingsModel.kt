@@ -63,3 +63,9 @@ fun parseSetting(descriptor: SettingDescriptor, text: String): Int {
     val parsed = digits.toIntOrNull() ?: return descriptor.default
     return clamp(descriptor, parsed)
 }
+
+/**
+ * The draft map "reset all defaults" fills with: every setting at its default, expressed as the
+ * display strings the text boxes hold. It feeds the draft; the user still commits with Save.
+ */
+fun defaultSettingsDraft(): Map<String, String> = SETTINGS.associate { it.key to it.default.toString() }

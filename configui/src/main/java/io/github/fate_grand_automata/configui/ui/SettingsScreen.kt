@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.configui.settings.SETTINGS
 import io.github.fate_grand_automata.configui.settings.SettingDescriptor
 import io.github.fate_grand_automata.configui.settings.SettingsGroup
+import io.github.fate_grand_automata.configui.settings.defaultSettingsDraft
 import io.github.fate_grand_automata.configui.settings.loadSettings
 import io.github.fate_grand_automata.configui.settings.parseSetting
 import io.github.fate_grand_automata.configui.settings.saveSettings
@@ -89,6 +90,9 @@ fun SettingsScreen(dataDir: File, onBack: () -> Unit) {
                         onValueChange = { newValue ->
                             draft = draft + (descriptor.key to newValue.filter { ch -> ch.isDigit() })
                         },
+                        onReset = {
+                            draft = draft + (descriptor.key to descriptor.default.toString())
+                        },
                     )
                 }
             }
@@ -104,6 +108,9 @@ fun SettingsScreen(dataDir: File, onBack: () -> Unit) {
                 }) {
                     Text("Save")
                 }
+                TextButton(onClick = { draft = defaultSettingsDraft() }) {
+                    Text("Reset all defaults")
+                }
                 Text(
                     text = "Changes apply on the next host restart.",
                     style = MaterialTheme.typography.bodySmall,
@@ -114,7 +121,12 @@ fun SettingsScreen(dataDir: File, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SettingRow(descriptor: SettingDescriptor, value: String, onValueChange: (String) -> Unit) {
+private fun SettingRow(
+    descriptor: SettingDescriptor,
+    value: String,
+    onValueChange: (String) -> Unit,
+    onReset: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -129,6 +141,9 @@ private fun SettingRow(descriptor: SettingDescriptor, value: String, onValueChan
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
+            TextButton(onClick = onReset) {
+                Text("Reset")
+            }
         }
         Text(
             text = "Range ${descriptor.min}-${descriptor.max}, default ${descriptor.default}",
