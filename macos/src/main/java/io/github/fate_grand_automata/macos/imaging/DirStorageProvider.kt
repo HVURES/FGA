@@ -28,8 +28,35 @@ class DirStorageProvider @Inject constructor(private val config: MirrorConfig) :
     private fun kindDir(kind: SupportImageKind): File =
         File(config.supportDir, kind.name.lowercase()).also { it.mkdirs() }
 
-    override fun writeSupportImage(kind: SupportImageKind, name: String): OutputStream =
-        File(kindDir(kind), name).outputStream()
+    /**
+     * Writes a support image. Folder-qualified names (`Folder/name`) create their parent
+     * folder; a colliding name never clobbers the existing file — it gets a `name (N)`
+     * variant instead, matching Android's SAF writer.
+     */
+    override fun writeSupportImage(kind: SupportImageKind, name: String): OutputStream {
+        val dir = kindDir(kind)
+        val file = File(dir, name)
+        file.parentFile?.mkdirs()
+
+        if (!file.exists()) {
+            return file.outputStream()
+        }
+
+        // Collision: never clobber; find "name (N)" before the extension.
+        val dotIndex = name.lastIndexOf('.')
+        val slashIndex = name.lastIndexOf('/')
+        val hasExtension = dotIndex > slashIndex
+        val baseName = if (hasExtension) name.substring(0, dotIndex) else name
+        val extension = if (hasExtension) name.substring(dotIndex) else ""
+
+        var counter = 1
+        var variant = File(dir, "$baseName ($counter)$extension")
+        while (variant.exists()) {
+            counter++
+            variant = File(dir, "$baseName ($counter)$extension")
+        }
+        return variant.outputStream()
+    }
 
     /**
      * All images stored under [name]: the exact match plus any `name.N` variants
