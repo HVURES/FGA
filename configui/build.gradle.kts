@@ -10,6 +10,7 @@ plugins {
 dependencies {
     implementation(project(":scripts"))
     implementation(project(":macos"))
+    implementation(project(":host"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")

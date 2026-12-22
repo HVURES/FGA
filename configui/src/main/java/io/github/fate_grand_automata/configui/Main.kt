@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import io.github.fate_grand_automata.configui.support.CaptureUiState
+import io.github.fate_grand_automata.configui.support.SupportCapture
 import io.github.fate_grand_automata.configui.ui.ConfigEditorScreen
 import io.github.fate_grand_automata.configui.ui.ConfigListScreen
 import io.github.fate_grand_automata.configui.ui.SettingsScreen
@@ -65,6 +68,15 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
     var activeTab by remember { mutableStateOf(0) }
     var settingsOpen by remember { mutableStateOf(false) }
     var battleScreen by remember { mutableStateOf<BattleScreen>(BattleScreen.List) }
+    val captureState = remember { mutableStateOf<CaptureUiState>(CaptureUiState.Idle) }
+    val capture = remember { SupportCapture(dataDir, captureState) }
+
+    // Stop an in-flight capture when the window closes: the script thread is
+    // non-daemon, so exitApplication() alone would leave the JVM alive until it
+    // finishes. ONE component is reused for the window's life (see SupportCapture).
+    DisposableEffect(capture) {
+        onDispose { capture.stop() }
+    }
 
     if (settingsOpen) {
         SettingsScreen(dataDir = dataDir, onBack = { settingsOpen = false })
@@ -104,7 +116,7 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
             ) {
                 when (activeTab) {
                     0 -> BattleConfigTab(repository, battleScreen, onNavigate = { battleScreen = it })
-                    1 -> SupportBuilderScreen(dataDir = dataDir)
+                    1 -> SupportBuilderScreen(capture = capture, captureState = captureState)
                     else -> RunPlaceholder()
                 }
             }
