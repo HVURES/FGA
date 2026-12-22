@@ -1,0 +1,70 @@
+package io.github.fate_grand_automata.configui.support
+
+import io.github.fate_grand_automata.SupportImageKind
+import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
+import java.io.File
+
+/**
+ * One slot in the support namer: the image kind, a display label, and the captured
+ * temp file it would be saved from. Mirrors an Android SupportImgEntry row.
+ */
+data class SupportSlot(val kind: SupportImageKind, val label: String, val file: File)
+
+/**
+ * The 10 slots SupportImageMaker produces, in the Android order: servant_0/1,
+ * ce_0..ce_5, friend_0/1 - using the same path helpers the maker writes to.
+ */
+fun supportSlots(tempDir: File): List<SupportSlot> = listOf(
+    SupportSlot(SupportImageKind.Servant, "Servant 1", SupportImageMaker.getServantImgPath(tempDir, 0)),
+    SupportSlot(SupportImageKind.Servant, "Servant 2", SupportImageMaker.getServantImgPath(tempDir, 1)),
+    SupportSlot(SupportImageKind.CE, "CE 1", SupportImageMaker.getCeImgPath(tempDir, 0)),
+    SupportSlot(SupportImageKind.CE, "CE 2", SupportImageMaker.getCeImgPath(tempDir, 1)),
+    SupportSlot(SupportImageKind.CE, "CE 3", SupportImageMaker.getCeImgPath(tempDir, 2)),
+    SupportSlot(SupportImageKind.CE, "CE 4", SupportImageMaker.getCeImgPath(tempDir, 3)),
+    SupportSlot(SupportImageKind.CE, "CE 5", SupportImageMaker.getCeImgPath(tempDir, 4)),
+    SupportSlot(SupportImageKind.CE, "CE 6", SupportImageMaker.getCeImgPath(tempDir, 5)),
+    SupportSlot(SupportImageKind.Friend, "Friend 1", SupportImageMaker.getFriendImgPath(tempDir, 0)),
+    SupportSlot(SupportImageKind.Friend, "Friend 2", SupportImageMaker.getFriendImgPath(tempDir, 1)),
+)
+
+// Ported verbatim from the Android SupportImgEntry so the desktop namer accepts exactly
+// what Android accepts: the first char may not be a dot or whitespace; one optional Folder/name level.
+private const val INVALID_CHARS = """<>"\|:\*\?\\\/"""
+private const val FILE_NAME_REGEX = """[^\.\s$INVALID_CHARS][^$INVALID_CHARS]*"""
+private val nameRegex = Regex("""$FILE_NAME_REGEX(/$FILE_NAME_REGEX)?""")
+
+fun isValidName(name: String): Boolean {
+    if (name.isBlank()) {
+        return false
+    }
+    return nameRegex.matches(name)
+}
+
+/**
+ * Mutable draft of the namer: which slots are checked and their typed names. Mirrors
+ * the Android validate-all-then-save ordering - validateAll() flags only CHECKED slots
+ * whose name is blank or fails the regex.
+ */
+class NamerDraft {
+    private val checkedNames = mutableMapOf<SupportSlot, String>()
+
+    fun check(slot: SupportSlot, name: String) {
+        checkedNames[slot] = name
+    }
+
+    fun uncheck(slot: SupportSlot) {
+        checkedNames.remove(slot)
+    }
+
+    fun setName(slot: SupportSlot, name: String) {
+        if (slot in checkedNames) {
+            checkedNames[slot] = name
+        }
+    }
+
+    fun isChecked(slot: SupportSlot): Boolean = slot in checkedNames
+
+    fun nameOf(slot: SupportSlot): String = checkedNames[slot] ?: ""
+
+    fun validateAll(): List<SupportSlot> = checkedNames.filter { !isValidName(it.value) }.keys.toList()
+}
