@@ -11,7 +11,7 @@ import java.io.File
  * write-side accessor. Every setInt persists immediately.
  */
 class SettingsStore(private val file: File) {
-    private val doc = JsonDocument(file)
+    private val doc = JsonDocument.shared(file)
 
     fun getInt(key: String, default: Int): Int = doc.getInt(key, default)
 

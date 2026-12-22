@@ -43,4 +43,16 @@ class SettingsStoreTest {
         assertEquals(20, cfg.dragSteps)
         assertEquals(25L, cfg.dragStepDelayMs)
     }
+
+    @Test
+    fun savedSettingsSurviveABattleConfigWrite(@TempDir dir: File) {
+        val file = File(dir, "preferences.json")
+        val prefs = JsonPrefs(MirrorConfig(dataDir = dir))
+        val store = SettingsStore(file)
+        store.setInt("holdMs", 50)
+        prefs.forBattleConfig("cfg1").name = "My Config"
+        val reread = JsonDocument(file)
+        assertEquals(50, reread.getInt("holdMs", 0))
+        assertEquals("My Config", prefs.forBattleConfig("cfg1").name)
+    }
 }

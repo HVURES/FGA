@@ -199,6 +199,17 @@ internal class JsonDocument(private val file: File) {
         is Map<*, *> -> JsonObject(value.entries.associate { (key, item) -> key.toString() to toJsonElement(item) })
         else -> JsonPrimitive(value.toString())
     }
+
+    companion object {
+        private val instances = mutableMapOf<File, JsonDocument>()
+
+        /**
+         * One document per file per process. JsonPrefs (battle configs) and SettingsStore
+         * (gesture/settings keys) both write preferences.json; sharing a single in-memory root
+         * means one writer's persist() can never clobber the other's keys.
+         */
+        fun shared(file: File): JsonDocument = instances.getOrPut(file.absoluteFile) { JsonDocument(file) }
+    }
 }
 
 /**
@@ -213,7 +224,7 @@ internal class JsonDocument(private val file: File) {
  * and completed runs are in-memory only (as on Android).
  */
 class JsonPrefs @Inject constructor(config: MirrorConfig) : IPreferences {
-    private val doc = JsonDocument(config.preferencesFile)
+    private val doc = JsonDocument.shared(config.preferencesFile)
 
     override var scriptMode: ScriptModeEnum
         get() = enumFrom("scriptMode", ScriptModeEnum.Battle)
