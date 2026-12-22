@@ -116,7 +116,13 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
             ) {
                 when (activeTab) {
                     0 -> BattleConfigTab(repository, battleScreen, onNavigate = { battleScreen = it })
-                    1 -> SupportBuilderScreen(capture = capture, captureState = captureState)
+
+                    1 -> SupportBuilderScreen(
+                        dataDir = dataDir,
+                        capture = capture,
+                        captureState = captureState,
+                    )
+
                     else -> RunPlaceholder()
                 }
             }

@@ -1,5 +1,6 @@
 package io.github.fate_grand_automata.configui.support
 
+import io.github.fate_grand_automata.IStorageProvider
 import io.github.fate_grand_automata.SupportImageKind
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import java.io.File
@@ -67,4 +68,30 @@ class NamerDraft {
     fun nameOf(slot: SupportSlot): String = checkedNames[slot] ?: ""
 
     fun validateAll(): List<SupportSlot> = checkedNames.filter { !isValidName(it.value) }.keys.toList()
+}
+
+/**
+ * Android's validate-all-then-save ordering (SupportImageNamer.kt:127-131): validate every
+ * checked slot's name first; if any is invalid, save NOTHING and return the invalid slots so
+ * the UI can flag them. If all are valid, save each checked slot through writeSupportImage
+ * (folder-qualified names create their parent folder; a collision never clobbers) and delete
+ * the temp file. Returns the invalid slots, or empty when all saved.
+ */
+fun saveCheckedSlots(draft: NamerDraft, slots: List<SupportSlot>, storage: IStorageProvider): List<SupportSlot> {
+    val invalid = draft.validateAll()
+    if (invalid.isNotEmpty()) {
+        return invalid
+    }
+    slots.forEach { slot ->
+        if (draft.isChecked(slot) && slot.file.exists()) {
+            val targetName = "${draft.nameOf(slot)}.png"
+            slot.file.inputStream().use { input ->
+                storage.writeSupportImage(slot.kind, targetName).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            slot.file.delete()
+        }
+    }
+    return emptyList()
 }
