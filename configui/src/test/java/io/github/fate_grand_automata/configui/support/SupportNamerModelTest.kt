@@ -101,4 +101,20 @@ class SupportNamerModelTest {
         assertFalse(slots[0].file.exists())
         assertFalse(slots[2].file.exists())
     }
+
+    @Test
+    fun clearTempCapturesRemovesAllTempFiles() {
+        val dataDir = Files.createTempDirectory("fga").toFile()
+        val tempDir = File(dataDir, "support/temp").also { it.mkdirs() }
+        val slots = supportSlots(tempDir)
+        slots[0].file.writeBytes(byteArrayOf(1))
+        slots[2].file.writeBytes(byteArrayOf(2))
+        slots[8].file.writeBytes(byteArrayOf(3))
+
+        clearTempCaptures(tempDir)
+
+        assertFalse(slots[0].file.exists())
+        assertFalse(slots[2].file.exists())
+        assertFalse(slots[8].file.exists())
+    }
 }

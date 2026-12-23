@@ -1,10 +1,12 @@
 package io.github.fate_grand_automata.configui.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -20,16 +22,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.configui.support.CaptureUiState
 import io.github.fate_grand_automata.configui.support.NamerDraft
 import io.github.fate_grand_automata.configui.support.SupportCapture
 import io.github.fate_grand_automata.configui.support.SupportSlot
+import io.github.fate_grand_automata.configui.support.clearTempCaptures
 import io.github.fate_grand_automata.configui.support.saveCheckedSlots
 import io.github.fate_grand_automata.configui.support.supportSlots
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.macos.imaging.DirStorageProvider
 import java.io.File
+import org.jetbrains.skia.Image as SkiaImage
 
 /**
  * The Support Builder tab: capture support templates from the iPhone Mirroring
@@ -49,7 +55,10 @@ fun SupportBuilderScreen(dataDir: File, capture: SupportCapture, captureState: M
     ) {
         Text("Support Builder", style = MaterialTheme.typography.titleMedium)
         if (captureState.value == CaptureUiState.Success) {
-            SupportNamer(dataDir = dataDir)
+            SupportNamer(
+                dataDir = dataDir,
+                onClear = { captureState.value = CaptureUiState.Idle },
+            )
         } else {
             CaptureSection(capture = capture, captureState = captureState)
         }
@@ -76,7 +85,7 @@ private fun CaptureSection(capture: SupportCapture, captureState: MutableState<C
 }
 
 @Composable
-private fun SupportNamer(dataDir: File) {
+private fun SupportNamer(dataDir: File, onClear: () -> Unit) {
     val tempDir = remember(dataDir) { File(dataDir, "support/temp") }
     val storage = remember(dataDir) { DirStorageProvider(MirrorConfig(dataDir = dataDir)) }
     val slots = remember(tempDir) { supportSlots(tempDir).filter { it.file.exists() } }
@@ -98,6 +107,14 @@ private fun SupportNamer(dataDir: File) {
         ) {
             Text("Save")
         }
+        Button(
+            onClick = {
+                clearTempCaptures(tempDir)
+                onClear()
+            },
+        ) {
+            Text("Clear")
+        }
         if (saved) {
             Text("Saved.")
         } else if (invalidSlots.isNotEmpty()) {
@@ -110,6 +127,9 @@ private fun SupportNamer(dataDir: File) {
 private fun NamerSlotRow(slot: SupportSlot, draft: NamerDraft, isError: Boolean) {
     var checked by remember { mutableStateOf(draft.isChecked(slot)) }
     var name by remember { mutableStateOf(draft.nameOf(slot)) }
+    val previewBitmap = remember(slot.file) {
+        SkiaImage.makeFromEncoded(slot.file.readBytes()).toComposeImageBitmap()
+    }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
@@ -124,6 +144,14 @@ private fun NamerSlotRow(slot: SupportSlot, draft: NamerDraft, isError: Boolean)
             },
         )
         Text(slot.label, modifier = Modifier.padding(end = 8.dp))
+        Image(
+            bitmap = previewBitmap,
+            contentDescription = null,
+            modifier = Modifier
+                .padding(end = 8.dp)
+                .size(width = 150.dp, height = 50.dp),
+            contentScale = ContentScale.Fit,
+        )
         if (checked) {
             OutlinedTextField(
                 value = name,

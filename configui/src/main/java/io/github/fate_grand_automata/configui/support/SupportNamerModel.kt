@@ -95,3 +95,12 @@ fun saveCheckedSlots(draft: NamerDraft, slots: List<SupportSlot>, storage: IStor
     }
     return emptyList()
 }
+
+/**
+ * Deletes every file in the capture temp directory, discarding the unsaved crops so the
+ * next capture starts from a clean set. Mirrors SupportImageMaker.cleanExtractFolder();
+ * saved images under support/<kind>/ are untouched.
+ */
+fun clearTempCaptures(tempDir: File) {
+    tempDir.listFiles()?.forEach { it.delete() }
+}
