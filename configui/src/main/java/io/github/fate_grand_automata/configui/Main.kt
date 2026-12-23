@@ -88,6 +88,7 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
             TopAppBar(
                 title = { Text("FGA Battle Config") },
                 actions = {
+                    TextButton(onClick = { restoreWindowFocus() }) { Text("Restore focus") }
                     TextButton(onClick = { settingsOpen = true }) { Text("Settings") }
                 },
             )
@@ -167,5 +168,22 @@ private fun MissingDataDirNotice() {
     ) {
         Text("FGA Battle Config needs the host's data directory.", style = MaterialTheme.typography.titleMedium)
         Text("Launch as: FGAConfig <dataDir>  (the folder containing preferences.json)")
+    }
+}
+
+/**
+ * Workaround for a Compose-Desktop-on-macOS issue where key events stop reaching the
+ * content after the window loses and regains focus (JetBrains compose-multiplatform
+ * #4803 / #4355). Per m-sasha's analysis in #4803, the window must be re-asserted with
+ * toFront() rather than requestFocus(): requestFocus seats focus on the window component
+ * itself, so Compose never receives the key events. Exposed as a button so it can be
+ * tested live.
+ */
+private fun restoreWindowFocus() {
+    java.awt.EventQueue.invokeLater {
+        val frame = java.awt.Window.getWindows()
+            .filterIsInstance<java.awt.Frame>()
+            .firstOrNull { it.isVisible && it.title == "FGA Battle Config" }
+        frame?.toFront()
     }
 }
