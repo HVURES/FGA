@@ -29,9 +29,21 @@ java {
     targetCompatibility = JavaVersion.VERSION_11
 }
 
+// Package the app on the JetBrains Runtime (JBR): JBR's macOS AWT fixes the
+// keyboard-focus defect that drops typing after a window-focus switch (Temurin
+// reproduces it). The JBR home is supplied via the `jbrHome` Gradle property so
+// no machine-specific path is committed; when unset, the build falls back to the
+// build JDK. The JBR SDK ships jlink/jpackage, so createDistributable jlinks a
+// JBR-based runtime natively - no post-packaging bundle surgery.
+val jbrProp = providers.gradleProperty("jbrHome")
+val jbrHome: String? = if (jbrProp.isPresent) jbrProp.get() else null
+
 compose.desktop {
     application {
         mainClass = "io.github.fate_grand_automata.configui.MainKt"
+        if (jbrHome != null) {
+            javaHome = jbrHome
+        }
     }
 }
 
