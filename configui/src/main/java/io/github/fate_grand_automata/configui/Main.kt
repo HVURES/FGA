@@ -1,6 +1,5 @@
 package io.github.fate_grand_automata.configui
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -73,7 +70,6 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
     var battleScreen by remember { mutableStateOf<BattleScreen>(BattleScreen.List) }
     val captureState = remember { mutableStateOf<CaptureUiState>(CaptureUiState.Idle) }
     val capture = remember { SupportCapture(dataDir, captureState) }
-    val focusRequester = remember { FocusRequester() }
 
     // Stop an in-flight capture when the window closes: the script thread is
     // non-daemon, so exitApplication() alone would leave the JVM alive until it
@@ -92,7 +88,7 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
             TopAppBar(
                 title = { Text("FGA Battle Config") },
                 actions = {
-                    TextButton(onClick = { focusRequester.requestFocus() }) { Text("Restore focus") }
+                    TextButton(onClick = { restoreComposeKeyFocus() }) { Text("Restore focus") }
                     TextButton(onClick = { settingsOpen = true }) { Text("Settings") }
                 },
             )
@@ -101,9 +97,7 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .focusRequester(focusRequester)
-                .focusable(),
+                .padding(padding),
         ) {
             PrimaryTabRow(selectedTabIndex = activeTab) {
                 Tab(selected = activeTab == 0, onClick = { activeTab = 0 }) {
@@ -175,4 +169,33 @@ private fun MissingDataDirNotice() {
         Text("FGA Battle Config needs the host's data directory.", style = MaterialTheme.typography.titleMedium)
         Text("Launch as: FGAConfig <dataDir>  (the folder containing preferences.json)")
     }
+}
+
+/**
+ * Re-grabs AWT keyboard focus on the component that carries Compose's key listener.
+ *
+ * Compose registers its key listener on the Skia content component inside the window, not on
+ * the window itself. After the window loses and regains focus (compose-multiplatform #4803 /
+ * #4231), AWT focus can sit on the window frame, so keystrokes are dropped before they reach
+ * Compose. Routing focus to the deepest focusable component that has a key listener sends
+ * keystrokes back to Compose.
+ */
+private fun restoreComposeKeyFocus() {
+    java.awt.EventQueue.invokeLater {
+        val frame = java.awt.Window.getWindows()
+            .filterIsInstance<java.awt.Frame>()
+            .firstOrNull { it.isVisible && it.title == "FGA Battle Config" }
+            ?: return@invokeLater
+        val target = deepestKeyTarget(frame) ?: frame
+        target.requestFocusInWindow()
+    }
+}
+
+private fun deepestKeyTarget(component: java.awt.Component): java.awt.Component? {
+    if (component is java.awt.Container) {
+        component.components.forEach { child ->
+            deepestKeyTarget(child)?.let { return it }
+        }
+    }
+    return component.takeIf { it.isVisible && it.isFocusable && it.keyListeners.isNotEmpty() }
 }
