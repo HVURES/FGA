@@ -88,7 +88,6 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
             TopAppBar(
                 title = { Text("FGA Battle Config") },
                 actions = {
-                    TextButton(onClick = { restoreComposeKeyFocus() }) { Text("Restore focus") }
                     TextButton(onClick = { settingsOpen = true }) { Text("Settings") }
                 },
             )
@@ -169,33 +168,4 @@ private fun MissingDataDirNotice() {
         Text("FGA Battle Config needs the host's data directory.", style = MaterialTheme.typography.titleMedium)
         Text("Launch as: FGAConfig <dataDir>  (the folder containing preferences.json)")
     }
-}
-
-/**
- * Re-grabs AWT keyboard focus on the component that carries Compose's key listener.
- *
- * Compose registers its key listener on the Skia content component inside the window, not on
- * the window itself. After the window loses and regains focus (compose-multiplatform #4803 /
- * #4231), AWT focus can sit on the window frame, so keystrokes are dropped before they reach
- * Compose. Routing focus to the deepest focusable component that has a key listener sends
- * keystrokes back to Compose.
- */
-private fun restoreComposeKeyFocus() {
-    java.awt.EventQueue.invokeLater {
-        val frame = java.awt.Window.getWindows()
-            .filterIsInstance<java.awt.Frame>()
-            .firstOrNull { it.isVisible && it.title == "FGA Battle Config" }
-            ?: return@invokeLater
-        val target = deepestKeyTarget(frame) ?: frame
-        target.requestFocusInWindow()
-    }
-}
-
-private fun deepestKeyTarget(component: java.awt.Component): java.awt.Component? {
-    if (component is java.awt.Container) {
-        component.components.forEach { child ->
-            deepestKeyTarget(child)?.let { return it }
-        }
-    }
-    return component.takeIf { it.isVisible && it.isFocusable && it.keyListeners.isNotEmpty() }
 }
