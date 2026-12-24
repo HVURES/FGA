@@ -92,10 +92,11 @@ private fun SupportNamer(dataDir: File, onClear: () -> Unit) {
     val draft = remember { NamerDraft() }
     var invalidSlots by remember { mutableStateOf<List<SupportSlot>>(emptyList()) }
     var saved by remember { mutableStateOf(false) }
+    var hiddenSlots by remember { mutableStateOf<Set<SupportSlot>>(emptySet()) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Check a slot, type a name, then Save. Nothing is saved until you press Save.")
-        slots.forEach { slot ->
+        slots.filter { it !in hiddenSlots }.forEach { slot ->
             NamerSlotRow(slot = slot, draft = draft, isError = slot in invalidSlots)
         }
         Button(
@@ -103,6 +104,9 @@ private fun SupportNamer(dataDir: File, onClear: () -> Unit) {
                 val invalid = saveCheckedSlots(draft, slots, storage)
                 invalidSlots = invalid
                 saved = invalid.isEmpty()
+                // A saved slot's temp file is deleted on success; hide those rows so the
+                // namer only shows what remains, matching Android's SupportImgEntry.rename.
+                hiddenSlots = slots.filter { draft.isChecked(it) && !it.file.exists() }.toSet()
             },
         ) {
             Text("Save")
