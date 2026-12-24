@@ -4,13 +4,16 @@ import io.github.fate_grand_automata.SupportImageKind
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import java.io.File
 import java.nio.file.Files
+import kotlin.test.assertEquals
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Save-path behaviour for support images: folder-qualified names create their parent
- * folder, and a colliding name never truncates the existing template — it gets a
- * `name (1)` variant instead. Runs on any OS (plain file IO, no macOS APIs).
+ * Storage behaviour for support images. Write path: folder-qualified names create
+ * their parent folder, and a colliding name never truncates the existing template —
+ * it gets a `name (1)` variant instead. Read path: a folder-qualified name expands
+ * to every image inside it, excluding sub-directories and `.nomedia` files. Runs on
+ * any OS (plain file IO, no macOS APIs).
  */
 class DirStorageProviderTest {
     @Test
@@ -44,5 +47,52 @@ class DirStorageProviderTest {
         assertTrue(File(kindDir, "x.png").exists())
         assertTrue(File(kindDir, "x (1).png").exists())
         assertTrue(File(kindDir, "x (2).png").exists())
+    }
+
+    @Test
+    fun folderQualifiedNameExpandsToEveryImageInside() {
+        val dir = Files.createTempDirectory("fga").toFile()
+        val provider = DirStorageProvider(MirrorConfig(dataDir = dir))
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/a.png").use { it.write(ByteArray(0)) }
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/b.png").use { it.write(ByteArray(0)) }
+        val streams = provider.readSupportImage(SupportImageKind.Servant, "castoria")
+        assertEquals(2, streams.size)
+        streams.forEach { it.close() }
+    }
+
+    @Test
+    fun nomediaFileIsExcludedFromFolderExpansion() {
+        val dir = Files.createTempDirectory("fga").toFile()
+        val provider = DirStorageProvider(MirrorConfig(dataDir = dir))
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/a.png").use { it.write(ByteArray(0)) }
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/b.png").use { it.write(ByteArray(0)) }
+        File(dir, "support/servant/castoria/.nomedia").outputStream().use { }
+        val streams = provider.readSupportImage(SupportImageKind.Servant, "castoria")
+        assertEquals(2, streams.size)
+        streams.forEach { it.close() }
+    }
+
+    @Test
+    fun nestedSubdirectoryIsExcludedFromFolderExpansion() {
+        val dir = Files.createTempDirectory("fga").toFile()
+        val provider = DirStorageProvider(MirrorConfig(dataDir = dir))
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/a.png").use { it.write(ByteArray(0)) }
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/b.png").use { it.write(ByteArray(0)) }
+        val nested = File(dir, "support/servant/castoria/nested")
+        nested.mkdirs()
+        File(nested, "c.png").outputStream().use { }
+        val streams = provider.readSupportImage(SupportImageKind.Servant, "castoria")
+        assertEquals(2, streams.size)
+        streams.forEach { it.close() }
+    }
+
+    @Test
+    fun singleFileMatchingIsUnchanged() {
+        val dir = Files.createTempDirectory("fga").toFile()
+        val provider = DirStorageProvider(MirrorConfig(dataDir = dir))
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria.png").use { it.write(ByteArray(0)) }
+        val streams = provider.readSupportImage(SupportImageKind.Servant, "castoria")
+        assertEquals(1, streams.size)
+        streams.forEach { it.close() }
     }
 }

@@ -59,11 +59,22 @@ class DirStorageProvider @Inject constructor(private val config: MirrorConfig) :
     }
 
     /**
-     * All images stored under [name]: the exact match plus any `name.N` variants
-     * (the Android provider allows multiple captures per support image).
+     * All images stored under [name]: if it is a folder, every non-directory,
+     * non-nomedia file inside it (mirroring Android's StorageProvider); otherwise
+     * the exact match plus any `name.N` variants (the Android provider allows
+     * multiple captures per support image).
      */
     override fun readSupportImage(kind: SupportImageKind, name: String): List<InputStream> {
         val dir = kindDir(kind)
+
+        val folder = File(dir, name)
+        if (folder.isDirectory) {
+            val images = folder.listFiles { file ->
+                !file.isDirectory && !file.name.lowercase().contains("nomedia")
+            }?.toList() ?: emptyList()
+            return images.sortedBy { it.name }.map { it.inputStream() }
+        }
+
         val matches = dir.listFiles { file ->
             file.name == name || file.name.startsWith("$name.")
         } ?: return emptyList()
