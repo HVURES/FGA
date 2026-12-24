@@ -49,9 +49,11 @@ open class RunController(private val dataDir: File, private val state: MutableSt
 
     /**
      * Starts the active battle config. Without a selected battle config it fails immediately,
-     * with no native calls: the run resolves its config through selectedAutoSkillKey.
+     * with no native calls: the run resolves its config through selectedAutoSkillKey. Starting
+     * while a run is live is ignored: a second start must not spawn a competing script thread.
      */
     fun start(draft: RunSettingsDraft) {
+        if (state.value == RunUiState.Running || state.value == RunUiState.Paused) return
         val prefs = JsonPrefs(MirrorConfig(dataDir = dataDir))
         if (prefs.selectedServerConfigPref.selectedAutoSkillKey.isBlank()) {
             state.value = RunUiState.Failed("Select a battle config in the Battle Config tab first.")

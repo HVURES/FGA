@@ -31,12 +31,9 @@ import io.github.fate_grand_automata.configui.ConfigRepository
 import io.github.fate_grand_automata.configui.run.AppleRow
 import io.github.fate_grand_automata.configui.run.RunController
 import io.github.fate_grand_automata.configui.run.RunProgress
+import io.github.fate_grand_automata.configui.run.RunSettingsDraft
 import io.github.fate_grand_automata.configui.run.RunUiState
-import io.github.fate_grand_automata.configui.run.loadRunSettings
-import io.github.fate_grand_automata.macos.config.MirrorConfig
-import io.github.fate_grand_automata.macos.prefs.JsonPrefs
 import io.github.fate_grand_automata.scripts.enums.RefillResourceEnum
-import java.io.File
 import javax.swing.Timer
 import kotlin.time.Duration
 
@@ -46,10 +43,11 @@ import kotlin.time.Duration
  * Settings page and the Android battle screen — settings on the left, run control and status
  * on the right.
  *
- * The editable [RunSettingsDraft] is held in Compose state and loaded once from the shared
- * prefs store; it is persisted to preferences.json when the run starts (RunController.start),
- * so the fresh component picks the settings up. Settings edits are disabled while a run is
- * active because they configure the next run.
+ * The editable [RunSettingsDraft] lives in the app shell's state, hoisted there so switching
+ * tabs keeps unsaved edits; it is loaded once from the shared prefs store and persisted to
+ * preferences.json when the run starts (RunController.start), so the fresh component picks
+ * the settings up. Settings edits are disabled while a run is active because they configure
+ * the next run.
  *
  * Live stats need an explicit ticker: [RunController.progress] reads [BattleState] and is not
  * snapshot state, so a ~1000 ms Swing timer polls it while the run is live and writes the
@@ -59,13 +57,12 @@ import kotlin.time.Duration
  */
 @Composable
 fun RunScreen(
-    dataDir: File,
     repository: ConfigRepository,
     runController: RunController,
     runState: MutableState<RunUiState>,
+    runDraft: MutableState<RunSettingsDraft>,
 ) {
-    val prefs = remember(dataDir) { JsonPrefs(MirrorConfig(dataDir = dataDir)) }
-    var draft by remember { mutableStateOf(loadRunSettings(prefs)) }
+    var draft by runDraft
     var progress by remember { mutableStateOf<RunProgress?>(null) }
 
     val state = runState.value
@@ -173,7 +170,7 @@ fun RunScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { runController.start(draft) },
-                    enabled = activeId.isNotBlank() && (state == RunUiState.Idle || state is RunUiState.Failed),
+                    enabled = activeId.isNotBlank() && !runActive,
                 ) {
                     Text("Start")
                 }

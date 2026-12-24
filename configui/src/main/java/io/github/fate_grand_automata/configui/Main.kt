@@ -26,6 +26,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import io.github.fate_grand_automata.configui.run.RunController
 import io.github.fate_grand_automata.configui.run.RunUiState
+import io.github.fate_grand_automata.configui.run.loadRunSettings
 import io.github.fate_grand_automata.configui.support.CaptureUiState
 import io.github.fate_grand_automata.configui.support.SupportCapture
 import io.github.fate_grand_automata.configui.ui.ConfigEditorScreen
@@ -52,8 +53,9 @@ fun main(args: Array<String>) = application {
             if (dataDir == null) {
                 MissingDataDirNotice()
             } else {
-                val repository = remember { ConfigRepository(JsonPrefs(MirrorConfig(dataDir = dataDir))) }
-                AppShell(repository, dataDir)
+                val prefs = remember(dataDir) { JsonPrefs(MirrorConfig(dataDir = dataDir)) }
+                val repository = remember { ConfigRepository(prefs) }
+                AppShell(repository, prefs, dataDir)
             }
         }
     }
@@ -63,11 +65,12 @@ fun main(args: Array<String>) = application {
  * Top-level tab shell: Battle Config, Support Builder, and the Run tab.
  * Settings lives in the app chrome (top bar), not a tab, so it is reachable from
  * every tab. The Battle Config tab keeps its internal list-to-editor navigation,
- * hoisted here so switching tabs does not reset it.
+ * hoisted here so switching tabs does not reset it. The Run tab's settings draft is
+ * hoisted here too, so switching tabs does not discard unsaved edits.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppShell(repository: ConfigRepository, dataDir: File) {
+private fun AppShell(repository: ConfigRepository, prefs: JsonPrefs, dataDir: File) {
     var activeTab by remember { mutableStateOf(0) }
     var settingsOpen by remember { mutableStateOf(false) }
     var battleScreen by remember { mutableStateOf<BattleScreen>(BattleScreen.List) }
@@ -83,6 +86,10 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
 
     val runState = remember { mutableStateOf<RunUiState>(RunUiState.Idle) }
     val runController = remember { RunController(dataDir, runState) }
+    // Hoisted so tab switches keep unsaved Run settings edits. Loaded once, so after a
+    // limited run decrements limitRuns in preferences.json the tab keeps showing the
+    // configured value; Start persists the draft back to preferences.json.
+    val runDraft = remember { mutableStateOf(loadRunSettings(prefs)) }
 
     // Stop an in-flight run when the window closes: EntryPoint.run() spawns a
     // non-daemon thread, so exitApplication() alone would leave the JVM alive.
@@ -136,10 +143,10 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
                     )
 
                     2 -> RunScreen(
-                        dataDir = dataDir,
                         repository = repository,
                         runController = runController,
                         runState = runState,
+                        runDraft = runDraft,
                     )
                 }
             }
