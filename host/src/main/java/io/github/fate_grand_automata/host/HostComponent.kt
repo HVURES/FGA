@@ -11,6 +11,7 @@ import io.github.fate_grand_automata.scripts.entrypoints.AutoLottery
 import io.github.fate_grand_automata.scripts.entrypoints.AutoServantLevel
 import io.github.fate_grand_automata.scripts.entrypoints.AutoSkillUpgrade
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
+import io.github.fate_grand_automata.scripts.models.battle.BattleState
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.lib_automata.ColorManager
 import io.github.lib_automata.ExitManager
@@ -58,4 +59,6 @@ interface HostComponent {
     fun autoSkillUpgrade(): AutoSkillUpgrade
 
     fun supportImageMaker(): SupportImageMaker
+
+    fun battleState(): BattleState
 }
