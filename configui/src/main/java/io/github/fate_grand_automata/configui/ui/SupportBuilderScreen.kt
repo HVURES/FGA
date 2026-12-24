@@ -102,25 +102,27 @@ private fun SupportNamer(dataDir: File, onClear: () -> Unit) {
                 NamerSlotRow(slot = slot, draft = draft, isError = slot in invalidSlots)
             }
         }
-        Button(
-            onClick = {
-                val invalid = saveCheckedSlots(draft, slots, storage)
-                invalidSlots = invalid
-                saved = invalid.isEmpty()
-                // A saved slot's temp file is deleted on success; hide those rows so the
-                // namer only shows what remains, matching Android's SupportImgEntry.rename.
-                hiddenSlots = slots.filter { draft.isChecked(it) && !it.file.exists() }.toSet()
-            },
-        ) {
-            Text("Save")
-        }
-        Button(
-            onClick = {
-                clearTempCaptures(tempDir)
-                onClear()
-            },
-        ) {
-            Text("Clear")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    val invalid = saveCheckedSlots(draft, slots, storage)
+                    invalidSlots = invalid
+                    saved = invalid.isEmpty()
+                    // A saved slot's temp file is deleted on success; hide those rows so the
+                    // namer only shows what remains, matching Android's SupportImgEntry.rename.
+                    hiddenSlots = slots.filter { draft.isChecked(it) && !it.file.exists() }.toSet()
+                },
+            ) {
+                Text("Save")
+            }
+            Button(
+                onClick = {
+                    clearTempCaptures(tempDir)
+                    onClear()
+                },
+            ) {
+                Text("Clear")
+            }
         }
         if (saved) {
             Text("Saved.")

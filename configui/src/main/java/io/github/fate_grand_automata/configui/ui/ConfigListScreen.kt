@@ -38,7 +38,7 @@ import io.github.fate_grand_automata.scripts.prefs.IBattleConfig
 fun ConfigListScreen(repository: ConfigRepository, onEdit: (String) -> Unit) {
     var configs by remember { mutableStateOf(repository.listConfigs()) }
     var pendingDelete by remember { mutableStateOf<IBattleConfig?>(null) }
-    val activeId = repository.activeId()
+    var activeId by remember { mutableStateOf(repository.activeId()) }
 
     Column(
         modifier = Modifier
@@ -60,7 +60,7 @@ fun ConfigListScreen(repository: ConfigRepository, onEdit: (String) -> Unit) {
                     onEdit = { onEdit(config.id) },
                     onActivate = {
                         repository.activateConfig(config.id)
-                        configs = repository.listConfigs()
+                        activeId = repository.activeId()
                     },
                     onDelete = {
                         if (config.id == activeId || configs.size == 1) {
