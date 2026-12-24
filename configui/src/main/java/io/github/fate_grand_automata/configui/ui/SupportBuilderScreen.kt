@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -97,7 +98,9 @@ private fun SupportNamer(dataDir: File, onClear: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Check a slot, type a name, then Save. Nothing is saved until you press Save.")
         slots.filter { it !in hiddenSlots }.forEach { slot ->
-            NamerSlotRow(slot = slot, draft = draft, isError = slot in invalidSlots)
+            key(slot) {
+                NamerSlotRow(slot = slot, draft = draft, isError = slot in invalidSlots)
+            }
         }
         Button(
             onClick = {
