@@ -7,6 +7,7 @@ import io.github.fate_grand_automata.macos.bridge.MirrorSessionError
 import io.github.fate_grand_automata.macos.bridge.MirrorWindowException
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.macos.prefs.JsonPrefs
+import io.github.fate_grand_automata.macos.prefs.SettingsStore
 import io.github.fate_grand_automata.scripts.entrypoints.AutoBattle
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -64,6 +65,19 @@ class RunControllerTest {
         val result = state.value
         assertTrue(result is RunUiState.Failed)
         assertEquals("no mirroring window", result.message)
+    }
+
+    @Test
+    fun gestureConfigAppliesStoredHoldMs(@TempDir dir: File) {
+        SettingsStore(File(dir, "preferences.json")).setInt("holdMs", 20)
+        val controller = RunController(dir, mutableStateOf<RunUiState>(RunUiState.Idle))
+        assertEquals(20, controller.gestureConfig().holdMs)
+    }
+
+    @Test
+    fun gestureConfigFallsBackToDefaultWhenPrefsAbsent(@TempDir dir: File) {
+        val controller = RunController(dir, mutableStateOf<RunUiState>(RunUiState.Idle))
+        assertEquals(0, controller.gestureConfig().holdMs)
     }
 
     @Test

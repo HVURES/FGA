@@ -6,6 +6,7 @@ import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.scripts.prefs.IPreferences
 import io.github.lib_automata.GestureService
 import io.github.lib_automata.Location
+import java.util.logging.Logger
 import javax.inject.Inject
 
 /**
@@ -25,6 +26,10 @@ class MirrorGestureService @Inject constructor(
     private val config: MirrorConfig,
     private val preferences: IPreferences,
 ) : GestureService {
+    private companion object {
+        val log = Logger.getLogger("MirrorGestures")
+    }
+
     private val lock = Any()
 
     override fun click(location: Location, times: Int) = synchronized(lock) {
@@ -35,6 +40,7 @@ class MirrorGestureService @Inject constructor(
             if (tap > 0) Thread.sleep(preferences.gestures.clickDelay.inWholeMilliseconds)
 
             val point = geometry.toScreen(location.x, location.y)
+            log.info("tap src=${location.x},${location.y} screen=${point[0]},${point[1]} holdMs=${config.holdMs}")
             MirrorBridge.tap(point[0], point[1], config.holdMs)
         }
     }

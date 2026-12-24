@@ -48,6 +48,11 @@ fun main(args: Array<String>) = application {
     // The data directory (where preferences.json lives) is supplied at launch —
     // never a hardcoded home path. Usage: FGAConfig <dataDir>
     val dataDir = args.getOrNull(0)?.let(::File)
+    // Diagnostic capture for the 2-NP selection bug: route the script log (FINE) and the
+    // gesture tap trace to <dataDir>/fga-diagnostic.log, since `open -a` captures no stderr.
+    if (dataDir != null) {
+        DiagnosticLogging.enable(dataDir)
+    }
     Window(onCloseRequest = { exitApplication() }, title = "FGA Battle Config") {
         MaterialTheme {
             if (dataDir == null) {

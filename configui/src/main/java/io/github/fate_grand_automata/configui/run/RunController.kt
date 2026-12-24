@@ -1,11 +1,14 @@
 package io.github.fate_grand_automata.configui.run
 
 import androidx.compose.runtime.MutableState
+import io.github.fate_grand_automata.configui.DiagnosticLogging
 import io.github.fate_grand_automata.host.DaggerHostComponent
 import io.github.fate_grand_automata.host.HostComponent
 import io.github.fate_grand_automata.macos.bridge.MirrorWatchdog
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.macos.prefs.JsonPrefs
+import io.github.fate_grand_automata.macos.prefs.SettingsStore
+import io.github.fate_grand_automata.macos.prefs.withGesturePrefs
 import io.github.fate_grand_automata.scripts.entrypoints.AutoBattle
 import io.github.fate_grand_automata.scripts.models.battle.BattleState
 import io.github.lib_automata.ColorManager
@@ -63,6 +66,7 @@ open class RunController(private val dataDir: File, private val state: MutableSt
         state.value = RunUiState.Running
 
         val battle = resolveRun(prefs, draft) ?: return
+        DiagnosticLogging.reportScriptMessagesLevel()
         battle.run()
     }
 
@@ -94,6 +98,12 @@ open class RunController(private val dataDir: File, private val state: MutableSt
     fun progress(): RunProgress? {
         val battle = battleState ?: return null
         return RunProgress(runs = battle.runs, elapsed = battle.totalBattleTime)
+    }
+
+    /** Gesture config with the settings-page values (holdMs, dragSteps, dragStepDelayMs) applied. */
+    internal fun gestureConfig(): MirrorConfig {
+        val base = MirrorConfig(dataDir = dataDir)
+        return base.withGesturePrefs(SettingsStore(base.preferencesFile))
     }
 
     private fun resolveRun(prefs: JsonPrefs, draft: RunSettingsDraft): AutoBattle? =
@@ -130,7 +140,7 @@ open class RunController(private val dataDir: File, private val state: MutableSt
      * live iPhone Mirroring window.
      */
     protected open fun buildComponent(): HostComponent = DaggerHostComponent.builder()
-        .config(MirrorConfig(dataDir = dataDir))
+        .config(gestureConfig())
         .colorManager(ColorManager())
         .build()
 
