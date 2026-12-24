@@ -12,8 +12,9 @@ import kotlin.test.assertTrue
  * Storage behaviour for support images. Write path: folder-qualified names create
  * their parent folder, and a colliding name never truncates the existing template —
  * it gets a `name (1)` variant instead. Read path: a folder-qualified name expands
- * to every image inside it, excluding sub-directories and `.nomedia` files. Runs on
- * any OS (plain file IO, no macOS APIs).
+ * to every image file inside it, excluding sub-directories and non-image files
+ * such as `.nomedia` and macOS `.DS_Store`. Runs on any OS (plain file IO, no
+ * macOS APIs).
  */
 class DirStorageProviderTest {
     @Test
@@ -67,6 +68,18 @@ class DirStorageProviderTest {
         provider.writeSupportImage(SupportImageKind.Servant, "castoria/a.png").use { it.write(ByteArray(0)) }
         provider.writeSupportImage(SupportImageKind.Servant, "castoria/b.png").use { it.write(ByteArray(0)) }
         File(dir, "support/servant/castoria/.nomedia").outputStream().use { }
+        val streams = provider.readSupportImage(SupportImageKind.Servant, "castoria")
+        assertEquals(2, streams.size)
+        streams.forEach { it.close() }
+    }
+
+    @Test
+    fun dsStoreIsExcludedFromFolderExpansion() {
+        val dir = Files.createTempDirectory("fga").toFile()
+        val provider = DirStorageProvider(MirrorConfig(dataDir = dir))
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/a.png").use { it.write(ByteArray(0)) }
+        provider.writeSupportImage(SupportImageKind.Servant, "castoria/b.png").use { it.write(ByteArray(0)) }
+        File(dir, "support/servant/castoria/.DS_Store").outputStream().use { }
         val streams = provider.readSupportImage(SupportImageKind.Servant, "castoria")
         assertEquals(2, streams.size)
         streams.forEach { it.close() }
