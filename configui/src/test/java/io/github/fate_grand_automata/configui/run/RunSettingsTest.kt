@@ -22,6 +22,13 @@ class RunSettingsTest {
     }
 
     @Test
+    fun waitForAPRegenRoundTrips(@TempDir dir: File) {
+        saveRunSettings(prefs(dir), defaultRunDraft().copy(waitForAPRegen = true))
+        val reloaded = loadRunSettings(prefs(dir))
+        assertTrue(reloaded.waitForAPRegen)
+    }
+
+    @Test
     fun appleCountsRoundTrip(@TempDir dir: File) {
         saveRunSettings(
             prefs(dir),
@@ -35,6 +42,20 @@ class RunSettingsTest {
         val reloaded = loadRunSettings(prefs(dir))
         assertEquals(10, reloaded.apples.getValue(RefillResourceEnum.Copper).count)
         assertEquals(3, reloaded.apples.getValue(RefillResourceEnum.Silver).count)
+    }
+
+    @Test
+    fun negativeAppleCountCoercesToZero(@TempDir dir: File) {
+        saveRunSettings(
+            prefs(dir),
+            defaultRunDraft().copy(
+                apples = apples(
+                    RefillResourceEnum.Copper to AppleRow(false, -5),
+                ),
+            ),
+        )
+        val reloaded = loadRunSettings(prefs(dir))
+        assertEquals(0, reloaded.apples.getValue(RefillResourceEnum.Copper).count)
     }
 
     @Test
@@ -62,7 +83,7 @@ class RunSettingsTest {
 
     @Test
     fun selectedApplePointsAtACheckedTypeWithCount(@TempDir dir: File) {
-        prefs(dir).selectedServerConfigPref.selectedApple = RefillResourceEnum.Copper
+        prefs(dir).selectedServerConfigPref.selectedApple = RefillResourceEnum.Gold
         saveRunSettings(
             prefs(dir),
             defaultRunDraft().copy(
@@ -72,6 +93,20 @@ class RunSettingsTest {
             ),
         )
         assertEquals(RefillResourceEnum.Silver, prefs(dir).selectedServerConfigPref.selectedApple)
+    }
+
+    @Test
+    fun selectedApplePicksLowestOrdinalAmongQualifyingTypes(@TempDir dir: File) {
+        saveRunSettings(
+            prefs(dir),
+            defaultRunDraft().copy(
+                apples = apples(
+                    RefillResourceEnum.Silver to AppleRow(true, 2),
+                    RefillResourceEnum.Copper to AppleRow(true, 5),
+                ),
+            ),
+        )
+        assertEquals(RefillResourceEnum.Copper, prefs(dir).selectedServerConfigPref.selectedApple)
     }
 
     @Test
