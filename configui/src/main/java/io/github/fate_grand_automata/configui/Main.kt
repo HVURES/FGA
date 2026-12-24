@@ -24,10 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import io.github.fate_grand_automata.configui.run.RunController
+import io.github.fate_grand_automata.configui.run.RunUiState
 import io.github.fate_grand_automata.configui.support.CaptureUiState
 import io.github.fate_grand_automata.configui.support.SupportCapture
 import io.github.fate_grand_automata.configui.ui.ConfigEditorScreen
 import io.github.fate_grand_automata.configui.ui.ConfigListScreen
+import io.github.fate_grand_automata.configui.ui.RunScreen
 import io.github.fate_grand_automata.configui.ui.SettingsScreen
 import io.github.fate_grand_automata.configui.ui.SupportBuilderScreen
 import io.github.fate_grand_automata.macos.config.MirrorConfig
@@ -57,7 +60,7 @@ fun main(args: Array<String>) = application {
 }
 
 /**
- * Top-level tab shell: Battle Config, Support Builder, and a disabled Run tab.
+ * Top-level tab shell: Battle Config, Support Builder, and the Run tab.
  * Settings lives in the app chrome (top bar), not a tab, so it is reachable from
  * every tab. The Battle Config tab keeps its internal list-to-editor navigation,
  * hoisted here so switching tabs does not reset it.
@@ -76,6 +79,15 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
     // finishes. ONE component is reused for the window's life (see SupportCapture).
     DisposableEffect(capture) {
         onDispose { capture.stop() }
+    }
+
+    val runState = remember { mutableStateOf<RunUiState>(RunUiState.Idle) }
+    val runController = remember { RunController(dataDir, runState) }
+
+    // Stop an in-flight run when the window closes: EntryPoint.run() spawns a
+    // non-daemon thread, so exitApplication() alone would leave the JVM alive.
+    DisposableEffect(runController) {
+        onDispose { runController.stop() }
     }
 
     if (settingsOpen) {
@@ -105,7 +117,7 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
                 Tab(selected = activeTab == 1, onClick = { activeTab = 1 }) {
                     Text("Support Builder", modifier = Modifier.padding(vertical = 12.dp))
                 }
-                Tab(selected = activeTab == 2, onClick = { activeTab = 2 }, enabled = false) {
+                Tab(selected = activeTab == 2, onClick = { activeTab = 2 }) {
                     Text("Run", modifier = Modifier.padding(vertical = 12.dp))
                 }
             }
@@ -123,7 +135,12 @@ private fun AppShell(repository: ConfigRepository, dataDir: File) {
                         captureState = captureState,
                     )
 
-                    else -> RunPlaceholder()
+                    2 -> RunScreen(
+                        dataDir = dataDir,
+                        repository = repository,
+                        runController = runController,
+                        runState = runState,
+                    )
                 }
             }
         }
@@ -143,19 +160,6 @@ private fun BattleConfigTab(repository: ConfigRepository, screen: BattleScreen, 
             configId = current.configId,
             onBack = { onNavigate(BattleScreen.List) },
         )
-    }
-}
-
-@Composable
-private fun RunPlaceholder() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Run", style = MaterialTheme.typography.titleMedium)
-        Text("Pick a battle config and start the host run — coming soon.")
     }
 }
 
