@@ -75,25 +75,33 @@ class NamerDraft {
  * checked slot's name first; if any is invalid, save NOTHING and return the invalid slots so
  * the UI can flag them. If all are valid, save each checked slot through writeSupportImage
  * (folder-qualified names create their parent folder; a collision never clobbers) and delete
- * the temp file. Returns the invalid slots, or empty when all saved.
+ * the temp file. A slot whose write fails keeps its temp file and is reported, so one bad slot
+ * neither aborts the rest nor loses its crop. Returns the invalid slots, or the slots that failed
+ * to save, or empty when all saved.
  */
 fun saveCheckedSlots(draft: NamerDraft, slots: List<SupportSlot>, storage: IStorageProvider): List<SupportSlot> {
     val invalid = draft.validateAll()
     if (invalid.isNotEmpty()) {
         return invalid
     }
+    val failed = mutableListOf<SupportSlot>()
     slots.forEach { slot ->
         if (draft.isChecked(slot) && slot.file.exists()) {
             val targetName = "${draft.nameOf(slot)}.png"
-            slot.file.inputStream().use { input ->
-                storage.writeSupportImage(slot.kind, targetName).use { output ->
-                    input.copyTo(output)
+            runCatching {
+                slot.file.inputStream().use { input ->
+                    storage.writeSupportImage(slot.kind, targetName).use { output ->
+                        input.copyTo(output)
+                    }
                 }
+            }.onSuccess {
+                slot.file.delete()
+            }.onFailure {
+                failed.add(slot)
             }
-            slot.file.delete()
         }
     }
-    return emptyList()
+    return failed
 }
 
 /**
