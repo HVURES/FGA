@@ -74,6 +74,15 @@ class RunControllerTest {
     }
 
     @Test
+    fun battleExitReasonTextSurfacesTheCrashCause() {
+        val unexpectedText = battleExitReasonText(AutoBattle.ExitReason.Unexpected(Exception("boom")))
+        val parseErrorText =
+            battleExitReasonText(AutoBattle.ExitReason.SkillCommandParseError(Exception("parse boom")))
+        assertTrue(unexpectedText.contains("boom"))
+        assertTrue(parseErrorText.contains("parse boom"))
+    }
+
+    @Test
     fun mapExitWrapsABattleExitAsFinished() {
         val result = mapExit(AutoBattle.ExitException(AutoBattle.ExitReason.Abort, dummyExitState()))
         assertTrue(result is RunUiState.Finished)

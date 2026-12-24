@@ -44,7 +44,6 @@ data class RunProgress(val runs: Int, val elapsed: Duration)
  * scope cancel unblocks the pending pause lock.
  */
 open class RunController(private val dataDir: File, private val state: MutableState<RunUiState>) {
-    private var entryPoint: AutoBattle? = null
     private var exitManager: ExitManager? = null
     private var battleState: BattleState? = null
 
@@ -67,6 +66,7 @@ open class RunController(private val dataDir: File, private val state: MutableSt
 
     /** Suspends the run between actions; the script's next checkpoint blocks until resumed. */
     fun pause() {
+        if (state.value != RunUiState.Running) return
         val manager = exitManager ?: return
         thread(start = true) { manager.pause() }
         state.value = RunUiState.Paused
@@ -120,7 +120,6 @@ open class RunController(private val dataDir: File, private val state: MutableSt
             val result = mapExit(exception)
             EventQueue.invokeLater { state.value = result }
         }
-        entryPoint = battle
         return battle
     }
 
@@ -148,7 +147,7 @@ open class RunController(private val dataDir: File, private val state: MutableSt
  */
 fun battleExitReasonText(reason: AutoBattle.ExitReason): String = when (reason) {
     AutoBattle.ExitReason.Abort -> "stopped"
-    is AutoBattle.ExitReason.Unexpected -> "unexpected error"
+    is AutoBattle.ExitReason.Unexpected -> withCauseMessage("unexpected error", reason)
     AutoBattle.ExitReason.CEGet -> "stopped after a craft essence drop"
     is AutoBattle.ExitReason.LimitCEs -> "reached the craft essence limit of ${reason.count}"
     AutoBattle.ExitReason.FirstClearRewards -> "stopped after first-clear rewards"
@@ -159,11 +158,17 @@ fun battleExitReasonText(reason: AutoBattle.ExitReason): String = when (reason) 
     is AutoBattle.ExitReason.LimitRuns -> "finished the limit of ${reason.count} runs"
     AutoBattle.ExitReason.SupportSelectionManual -> "support selection is set to manual"
     AutoBattle.ExitReason.SupportSelectionPreferredNotSet -> "preferred support is not set"
-    is AutoBattle.ExitReason.SkillCommandParseError -> "skill command parse error"
+    is AutoBattle.ExitReason.SkillCommandParseError -> withCauseMessage("skill command parse error", reason)
     is AutoBattle.ExitReason.CardPriorityParseError -> "card priority parse error: ${reason.msg}"
     AutoBattle.ExitReason.Paused -> "stopped while paused"
     AutoBattle.ExitReason.StopAfterThisRun -> "stopped after this run"
     AutoBattle.ExitReason.OutOfCommandSpells -> "out of command spells"
+}
+
+/** Appends the crash cause's message to [base] when one is available, e.g. "unexpected error: boom". */
+private fun withCauseMessage(base: String, reason: AutoBattle.ExitReason): String {
+    val message = reason.cause?.message
+    return if (message.isNullOrBlank()) base else "$base: $message"
 }
 
 /** Maps a script-thread exception to the terminal [RunUiState]: a battle exit is Finished. */
