@@ -1,6 +1,7 @@
 package io.github.fate_grand_automata.configui.support
 
 import androidx.compose.runtime.mutableStateOf
+import io.github.fate_grand_automata.macos.bridge.MirrorSessionError
 import io.github.fate_grand_automata.macos.bridge.MirrorWindowException
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import java.io.File
@@ -25,5 +26,18 @@ class SupportCaptureTest {
         val result = state.value
         assertTrue(result is CaptureUiState.Failed)
         assertEquals("no mirroring window", result.message)
+    }
+
+    @Test
+    fun sessionErrorSurfacesFailedBeforeBuildingTheComponent() {
+        val state = mutableStateOf<CaptureUiState>(CaptureUiState.Idle)
+        val capture = object : SupportCapture(File("."), state) {
+            override fun ensureSessionOk(): Unit =
+                throw MirrorSessionError("mirroring session dropped and recovery failed")
+        }
+        capture.start()
+        val result = state.value
+        assertTrue(result is CaptureUiState.Failed)
+        assertEquals("mirroring session dropped and recovery failed", result.message)
     }
 }

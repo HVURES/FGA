@@ -3,6 +3,7 @@ package io.github.fate_grand_automata.configui.support
 import androidx.compose.runtime.MutableState
 import io.github.fate_grand_automata.host.DaggerHostComponent
 import io.github.fate_grand_automata.host.HostComponent
+import io.github.fate_grand_automata.macos.bridge.MirrorWatchdog
 import io.github.fate_grand_automata.macos.config.MirrorConfig
 import io.github.fate_grand_automata.scripts.entrypoints.SupportImageMaker
 import io.github.lib_automata.ColorManager
@@ -69,6 +70,7 @@ open class SupportCapture(private val dataDir: File, private val state: MutableS
      * iPhone Mirroring window.
      */
     protected open fun buildMaker(): SupportImageMaker {
+        ensureSessionOk()
         val built = component
             ?: DaggerHostComponent.builder()
                 .config(MirrorConfig(dataDir = dataDir))
@@ -76,6 +78,15 @@ open class SupportCapture(private val dataDir: File, private val state: MutableS
                 .build()
                 .also { component = it }
         return built.supportImageMaker().also { entryPoint = it }
+    }
+
+    /**
+     * Verifies the mirroring session is usable before any capture, mirroring the host's
+     * pre-run watchdog gate. A dropped or auth-prompted session raises MirrorSessionError,
+     * which resolveMaker surfaces as a Failed state. Open so a test can simulate the failure.
+     */
+    protected open fun ensureSessionOk() {
+        MirrorWatchdog.create(MirrorConfig(dataDir = dataDir)).ensureOk()
     }
 
     /** Requests a script exit so a non-daemon capture thread cannot outlive the window. */
