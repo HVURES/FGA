@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -172,7 +175,13 @@ fun RunScreen(
                     onClick = { runController.start(draft) },
                     enabled = activeId.isNotBlank() && !runActive,
                 ) {
-                    Text("Start")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Start")
+                        Text("Start")
+                    }
                 }
                 Button(
                     onClick = {
@@ -180,13 +189,30 @@ fun RunScreen(
                     },
                     enabled = state == RunUiState.Running || state == RunUiState.Paused,
                 ) {
-                    Text(if (state == RunUiState.Paused) "Unpause" else "Pause")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (state == RunUiState.Paused) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = "Unpause")
+                            Text("Unpause")
+                        } else {
+                            Icon(RunIcons.Pause, contentDescription = "Pause")
+                            Text("Pause")
+                        }
+                    }
                 }
                 Button(
                     onClick = { runController.stop() },
                     enabled = runActive,
                 ) {
-                    Text("Stop")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(RunIcons.Stop, contentDescription = "Stop")
+                        Text("Stop")
+                    }
                 }
             }
 
