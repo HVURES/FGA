@@ -1,9 +1,13 @@
 # macOS backend (fork addition)
 
-Headless CLI host that runs the Fate Grand Automata scripts against a real iPhone
+A desktop app that runs the Fate Grand Automata scripts against a real iPhone
 through macOS **iPhone Mirroring** — replacing the Android app's platform layer
-with a desktop backend. The `:scripts` and `:libautomata` modules are used
-unchanged; only the platform I/O around them is new.
+with a desktop backend. The primary entry point is the **FGA Battle Config** GUI
+(`:configui`), a Compose Desktop app for editing battle configs, building support
+images, and running battles in-process. The headless CLI host (`:host`) is a bonus
+entry point that may serve certain development activities (read-only probes,
+scripted runs). The `:scripts` and `:libautomata` modules are used unchanged; only
+the platform I/O around them is new.
 
 ## Modules
 
@@ -11,9 +15,10 @@ unchanged; only the platform I/O around them is new.
 |-----------|-----------------------------------------------------------------------------|
 | `:macos`  | Platform implementations: window bridge (JNA/CoreGraphics), capture, input, OpenCV image matching, tesseract OCR, JSON preferences, file storage |
 | `:host`   | CLI entry point and plain-Dagger wiring (`HostComponent`)                    |
+| `:configui` | Compose Desktop battle-config UI: Battle Config / Support Builder / Run tabs, in-process runs on the same `:macos` backend |
 
 `:app` and `:prefs` (Android) are not part of this build; `settings.gradle.kts`
-includes `:macos` and `:host` instead.
+includes the fork modules `:macos`, `:host`, and `:configui` instead.
 
 ## How it works
 
@@ -48,9 +53,9 @@ the Mac side.
 
 ## Prerequisites (on the Mac)
 
-1. **macOS 15+** with iPhone Mirroring set up and the iPhone signed in
-   (System Settings → Desktop & Dock… Mirroring; same Apple Account, Bluetooth
-   and Wi-Fi on both devices).
+1. **macOS 15+** with iPhone Mirroring set up, and an iPhone on **iOS 18+** signed
+   into the same Apple Account (System Settings → Desktop & Dock… Mirroring;
+   Bluetooth and Wi-Fi on both devices).
 2. **JDK 21** (Gradle toolchain; the host runs on it).
 3. **tesseract** with English traineddata — `brew install tesseract`. Only
    needed for text-reading modes (servant details, skill levels); battle runs
@@ -61,6 +66,9 @@ the Mac side.
    the host from a terminal app that has Screen Recording, or wrap it in a
    `.app` bundle granted the permission (the pattern proven in the FGO-py
    fork's launchd agent).
+5. **Accessibility permission** for the same process. The session taps
+   (`CGEventPost`) a run sends are dropped without the grant, so the battle would
+   tap nothing.
 
 ## Data directory
 
@@ -104,6 +112,9 @@ Copy `host/host.example.json` to `host.json` (or any path) and edit:
 
 ## Build and run
 
+The headless CLI host (`:host`) is the bonus entry point; the primary desktop app
+(`:configui`) is built under "Desktop config UI" below.
+
 ```bash
 ./gradlew :host:installDist                      # build the runnable distribution
 ./gradlew :host:run --args="--probe"             # or run directly
@@ -122,6 +133,41 @@ requests a clean script exit.
 Exit codes: `0` on a clean finish (including a requested abort), `1` on an
 unexpected error. The battle exit summary (runs, refills, CE drops, turn
 stats) is printed at the end of a Battle run.
+
+## Desktop config UI (`:configui`)
+
+A Compose Desktop app that configures and runs battles on the Mac, driving the
+same `:macos` backend in-process (no separate host process). Tabs:
+
+- **Battle Config** — create/edit battle configs, with a visual skill-command
+  builder ("Build visually"). A preferred-servant entry may name a support
+  sub-folder (e.g. `castoria`), which expands to every image inside it.
+- **Support Builder** — capture support images from the mirroring window and save
+  them; names may be folder-qualified (`castoria/artoria.png`).
+- **Run** — start/pause/stop a battle run in-process, with live status and run
+  settings (loop counts, apples).
+
+Settings (gesture prefs, hold time, and similar) live in the top bar, reachable
+from every tab.
+
+### Build and run
+
+```bash
+./gradlew :configui:createDistributable
+```
+
+The bundle lands at `configui/build/compose/binaries/main/app/configui.app`.
+Launch it with the data directory as its single argument (the folder containing
+`preferences.json`):
+
+```bash
+open -a configui/build/compose/binaries/main/app/configui.app --args <dataDir>
+```
+
+The app is packaged on the JetBrains Runtime when the `jbrHome` Gradle property
+points at a JBR SDK (its macOS AWT fixes a keyboard-focus defect); otherwise the
+build JDK is used. It needs the same TCC grants as the host — **Screen Recording**
+(capture) and **Accessibility** (taps).
 
 ## Known limitations (v1 scaffold)
 
