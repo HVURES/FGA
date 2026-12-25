@@ -229,7 +229,7 @@ private fun AppleRefillRow(
         RefillResourceEnum.Copper -> Color(0xFF8B4513)
         RefillResourceEnum.Bronze -> Color.Blue
         RefillResourceEnum.Silver -> Color.Gray
-        RefillResourceEnum.Gold -> Color.Yellow
+        RefillResourceEnum.Gold -> Color(0xFFB8860B)
         RefillResourceEnum.SQ -> Color.Red
     }
     Row(
