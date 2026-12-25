@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.configui.ConfigRepository
@@ -175,13 +176,7 @@ fun RunScreen(
                     onClick = { runController.start(draft) },
                     enabled = activeId.isNotBlank() && !runActive,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = "Start")
-                        Text("Start")
-                    }
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Start", tint = Color.White)
                 }
                 Button(
                     onClick = {
@@ -189,30 +184,17 @@ fun RunScreen(
                     },
                     enabled = state == RunUiState.Running || state == RunUiState.Paused,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (state == RunUiState.Paused) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = "Unpause")
-                            Text("Unpause")
-                        } else {
-                            Icon(RunIcons.Pause, contentDescription = "Pause")
-                            Text("Pause")
-                        }
+                    if (state == RunUiState.Paused) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Unpause", tint = Color.White)
+                    } else {
+                        Icon(RunIcons.Pause, contentDescription = "Pause", tint = Color.White)
                     }
                 }
                 Button(
                     onClick = { runController.stop() },
                     enabled = runActive,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(RunIcons.Stop, contentDescription = "Stop")
-                        Text("Stop")
-                    }
+                    Icon(RunIcons.Stop, contentDescription = "Stop", tint = Color.White)
                 }
             }
 
