@@ -224,12 +224,20 @@ private fun AppleRefillRow(
     onCheckedChange: (Boolean) -> Unit,
     onCountChange: (Int) -> Unit,
 ) {
+    val glyph = if (type == RefillResourceEnum.SQ) RunIcons.Hexagram else RunIcons.FoodApple
+    val tint = when (type) {
+        RefillResourceEnum.Copper -> Color(0xFF8B4513)
+        RefillResourceEnum.Bronze -> Color.Blue
+        RefillResourceEnum.Silver -> Color.Gray
+        RefillResourceEnum.Gold -> Color.Yellow
+        RefillResourceEnum.SQ -> Color.Red
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Checkbox(checked = row.checked, onCheckedChange = onCheckedChange, enabled = enabled)
-        Text(type.name, modifier = Modifier.width(72.dp))
+        Icon(imageVector = glyph, contentDescription = type.name, tint = tint)
         CountTextField(value = row.count, enabled = enabled, onValueChange = onCountChange)
     }
 }
