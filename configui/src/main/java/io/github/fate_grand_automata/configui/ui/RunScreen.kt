@@ -175,16 +175,12 @@ fun RunScreen(
                     Text("Start")
                 }
                 Button(
-                    onClick = { runController.pause() },
-                    enabled = state == RunUiState.Running,
+                    onClick = {
+                        if (state == RunUiState.Paused) runController.resume() else runController.pause()
+                    },
+                    enabled = state == RunUiState.Running || state == RunUiState.Paused,
                 ) {
-                    Text("Pause")
-                }
-                Button(
-                    onClick = { runController.resume() },
-                    enabled = state == RunUiState.Paused,
-                ) {
-                    Text("Unpause")
+                    Text(if (state == RunUiState.Paused) "Unpause" else "Pause")
                 }
                 Button(
                     onClick = { runController.stop() },
